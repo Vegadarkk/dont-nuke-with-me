@@ -1,0 +1,33 @@
+# Don't Nuke With Me : concept vs Spark build (11/12/2026, 14:00 Paris)
+
+| Système | État dans Spark |
+|---|---|
+| Conduite (voiture d'Aaron, états EMP, réparation) | Fait |
+| Alertes radio EAS (FR/EN, codes CEM/SPW/EVI/CDW) | Fait et testé (11/12) : messages aux jours 1, 3, 7, 10, 14, 15 de l'abri |
+| Pompe KAP (air, moral, filtre qui s'encrasse) | Fait et testé (11/12) : sans pompe l'air baisse de 2/personne/jour (abri x0,5 à x1), effets sous 40 et 20, aération +25 avec dose si retombées fortes ; bug corrigé (code journalier exécuté une fois par personne) |
+| Groupe pendant la nuit de la frappe | Fait (11/12) : compagnons à moins de 25 m, Suis-moi / Attends ici, projetés dehors ou coupés par les vitres, blessures reportées dans l'abri |
+| Flash (face = aveuglé, dos = ébloui) | Fait (11/12) : Aaron et compagnons ; brûlure rétinienne (tache, visée, fouille plus lente, soins d'Hannah) ; tâches des compagnons x1,25 vérifié |
+| Cartes réflexes + ligne du debrief | Fait (11/12) : bouton du menu, carte du flash, debrief |
+| Pistolet de crochetage (serrurier) | Fait et testé (11/12) : achat 480 $ (refus dès le jour 5) ou porte arrière forcée après la frappe, crochetage 5-8 s silencieux interrompu si vu, pied-de-biche rapide et bruyant |
+| Pose de pièges | Fait et testé (11/12) : usure à la pluie, pillards prévenus/ralentis/blessés, éclaireurs qui repèrent, innocents blessés (karma) |
+| Hydroponie | Fait et testé (11/12) : plantée jour 1, récolte jour 22, +12 nourriture |
+| Fabrication du KFM (mesure des retombées) | Fait et testé (11/12) : mesure dehors 500 puis 0,51 au jour 20 |
+| Radio codée de Mikko | Fait et testé (11/12) : cache de ravitaillement jour 5, fenêtre sûre jour 12 (radio ou courant requis) |
+| Choix face à un décès | Fait et testé (11/12) : 7 options (enterrer = dose, sas = odeur puis risque de maladie, dehors, sceller, véhicule, brûler = fumée visible, garder) ; le dire ou le cacher à Diana |
+| Réfugiés | Fait et testé (11/12) : accepter = compétences + eau/nourriture/médicaments, consommation en hausse ; refuser = karma -5, moral -3 |
+| Documents du menu Bonus | Fait (11/12) : page Bonus avec Kearny / Ready.gov / CDC, mention de non-affiliation, ligne de crédit Kearny officielle ; liens pas cliquables (limite Spark, à faire dans Unity) |
+| Smileys de karma | Fait et testé (11/12) : ange ou diable ~1,7 s, valeur cachée |
+| Vues d'inspection | Fait : chaque bâtiment ouvert a au moins une vue gros plan avec énigme ou indice (24 ajoutées le 11/12 : coffre de la station-service, trousseau de l'armurier, armoire de l'hôpital à code, casier du capitaine, cage à scellés de la police, etc.), testées 24/24  ; carte papier vérifiée après la frappe |
+| Autres véhicules (avec clés) | Fait et testé (11/12) : 6 véhicules (pickup des années 70, berline, van, moto des bikers, pickup de Ray…), clés à trouver, coffres différents, vol avant la frappe = police, état IEM après la frappe |
+| Détails de rue (pluie, téléphones) | Fait et testé (12/12) : l'eau de pluie coule le long des 28 bordures vers les bouches d'égout (recalées contre le trottoir après ta remarque), flaque sur la bouche bouchée ; PNJ seuls au téléphone avec l'appareil à l'oreille ; FPS inchangés (19,4 vs 19,1) |
+| Trous dans le sol (chute à travers le monde) | Corrigé (12/12) : en ville, les zones « intérieur » du centre commercial et du parking débordaient sur S 38th ; 4 zones recalées, sol du parking à étages ajouté. Puis audit de toutes les cartes : 293 bords ouverts dans 23 pièces (portes, porches, quais) fermés par 73 blocages, escalier du caveau muré, égouts refermés, murs de limite sur la sortie, le siège et les 6 cartes de la route ; 0 trou restant, 20/20 vérifications |
+| Portes et sorties des bâtiments | Fait et testé (12/12) : entrée et sortie vérifiées dans les 24 bâtiments + le caveau (toutes les portes, ascenseurs de l'hôpital) ; les 73 blocages invisibles sont devenus des portes fermées ou des rambardes visibles ; objets d'audit retirés ; vérification permanente ajoutée |
+| Cartes et téléphone après la frappe | Fait et testé (12/12) : carte hors ligne téléchargée = toute la ville ; sinon seulement les zones vues ; la carte papier de la station-service lève le brouillard ; GPS et repères marchent sans réseau ; batterie -3 %/h, recharge à la maison (avant la frappe seulement), sur le courant de l'abri, au chargeur solaire ou à la radio à manivelle ; réseau électrique mort après la frappe (157 lumières, lampadaires, ascenseurs, TV coupés ; générateurs et solaire marchent) ; itinéraires GPS sur les rues partout ; minimap cachée à 0 % ; état gardé par Sauvegarder et quitter |
+| Audit concept (12/12) | 13 points vérifiés, voir audit-concept.md : 1 manquant (groupe électrogène de l'hôpital), 8 partiels, en cours de correction dans l'ordre de l'audit |
+| Délai entre attaques de l'abri | Corrigé et testé (12/12) : toute attaque repoussée (choix de défense, pièges, garde armé) donne 7 jours de calme ; vol ou intrusion = 4 jours ; 8/8 |
+| Groupe électrogène de l'hôpital | Fait et testé (12/12) : après la frappe, 5 lumières de secours, 4 ascenseurs et le frigo à médicaments ; 360 L de diesel, 5 L/h (72 h), panneau dans la salle ; remplir (+20 L) ou siphonner 20 L pour l'abri ; à vide tout s'éteint, frigo gâté en 12 h ; 31/31 (réglages à juger) |
+| Coupure du gaz (20 sept, 03:00) | Fait et testé (12/12) : ruée sur réchauds/propane/charbon (station-service vidée à 09:00, supermarchés à 08:00, quincaillerie 07:00-11:00), prix x1,5 puis jusqu'à x3 (réchaud 50 $ le 14, 228 $ en rupture), files de 9 personnes avec disputes, attente 25-40 min ; 13 appareils au gaz morts dans les logements, Harbor Cafe fermé « NO GAS », panique 79 → 98 ; à l'abri, cuisson = électricité ou réchaud + combustible, sinon repas froids et -2 moral ; 39/39 |
+| Gilet pare-balles + CO | Fait (12/12) : gilet = objet porté (emplacement torse, visible sur Aaron), remplit la barre d'armure, donnable aux membres de l'abri et défenseurs du siège ; feu de charbon/bois dans l'abri = air en baisse + intoxication au monoxyde de carbone (carte réflexe « jamais de charbon à l'intérieur ») ; plus de rumeur de coupure de gaz avant la coupure ; 20/20 |
+| Score « vies sauvées » | Fait et testé (12/12) : groupe arrivé au centre de tri + tous les contacts qu'Aaron a fait survivre (ex. « 20 : groupe 5/6, autres 15 »), noms sur la page conseils |
+| 2e arrestation | Testée de bout en bout (12/12) : 1re arrestation (cellule, libération, affaires rendues), 2e = fin « Derrière les barreaux », retour menu, nouvelle partie |
+| Cigarettes comme monnaie | Fait et testé (12/12) : après la frappe, tous les prix de troc en paquets (avant : dollars) ; ex. 20 L d'eau = 1,2 paquet à l'abri, piles 9,8 paquets en ville |
