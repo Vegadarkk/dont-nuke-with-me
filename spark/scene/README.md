@@ -8,10 +8,12 @@ Road1_SouthTacoma, Road2_I5, Road2_Lakewood, Road_Bivouac, Road3_Detour, Road4_C
 - `locations-par-carte.md` : tous les points d'interaction de chaque carte (type, id, nom, clue/flag/scène liés), tirés du GAME_SPEC.
 - La logique de placement dynamique (piétons, trafic, pillards, sorties) est dans les scripts (CrowdManager, CityGraph, TrafficManager, OutingDirector, SiegeDirector, RoadSegment).
 
-## À faire (au retour des crédits Spark)
-Les positions exactes des objets (bâtiments, routes, points d'interaction, spawns) ne sont pas lisibles proprement depuis le navigateur
-(≈6 000 objets dans la ville). Plan : demander à Spark un script-note SCENE_LAYOUT (comme GAME_SPEC) qui liste, pour chaque scène,
-les objets racines et les points clés avec position / rotation / échelle / taille, puis l'extraire ici.
+## Coordonnées des scènes : `SCENE_LAYOUT.lua`
+Écrit par Spark le 13 déc. 2026 et extrait tel quel (174 994 caractères, 1 867 lignes, vérifié octet par octet).
+Pour chacune des 13 scènes : objets racines, structures (bâtiments, intérieurs, zones), routes, points d'interaction
+(kind, locationId, rayon) et spawns/sorties, avec position, rotation (euler), échelle et taille (bornes de rendu) en
+coordonnées monde Unity (mètres, +y haut, +z nord, +x est). Les objets créés à l'exécution (foule, trafic, combattants)
+n'y sont pas : leurs scripts les créent. Les groupes de décor (Deco_*, lampadaires, Ambient Life) ne sont listés qu'en racines.
 
 ## Assets générés dans Spark (dossier Assets/Spark)
 Modèles .glb (personnages, rigs, tenues A/B, chien), concepts .png, sons .mp3. À télécharger si Spark le permet, sinon à refaire
