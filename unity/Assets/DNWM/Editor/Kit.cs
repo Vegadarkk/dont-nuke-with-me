@@ -267,7 +267,7 @@ namespace DNWM.EditorTools
                 return root;
             }
 
-            var wall = s.WallMat ?? Mats.PBR("red_brick", 3f, Color.white, 0.6f);
+            var wall = s.WallMat ?? Mats.PBR("acg_bricks059", 1.3f, Color.white, 0.6f);
             var side = s.SideMat ?? wall;
             var trim = s.TrimMat ?? Mats.Trim;
             float H = s.TotalH, W = s.W, D = s.D, hw = W / 2;
@@ -375,8 +375,9 @@ namespace DNWM.EditorTools
                 details.Box(trim, new Vector3(0, fy, -0.06f), new Vector3(W + 0.04f, 0.18f, 0.14f), 0, MB.F.All);
             }
             // base plinth
+            // reaches 2.5 m below the floor: buildings stand on the uphill side of sloped lots
             details.Box(Mats.PBR("concrete_wall_008", 2f, new Color(0.62f, 0.62f, 0.6f), 0.4f),
-                new Vector3(0, 0.2f, D / 2), new Vector3(W + 0.08f, 0.4f, D + 0.08f), 0,
+                new Vector3(0, -1.05f, D / 2), new Vector3(W + 0.08f, 2.9f, D + 0.08f), 0,
                 MB.F.Front | MB.F.Back | MB.F.Left | MB.F.Right | MB.F.Top);
 
             // ---- storefront dressing: sign band, awning, interior
@@ -565,7 +566,7 @@ namespace DNWM.EditorTools
             float baseH = 0.6f; // raised floor on a foundation
             // foundation
             shell.BoxMinMax(Mats.PBR("concrete_wall_008", 2f, new Color(0.6f, 0.6f, 0.58f), 0.3f),
-                new Vector3(-hw, 0, 0), new Vector3(hw, baseH, D), MB.F.NoBottom);
+                new Vector3(-hw, -2.5f, 0), new Vector3(hw, baseH, D), MB.F.NoBottom);
             float doorU = s.DoorX + hw;
             var front = new List<Opening> { new Opening(doorU - 0.5f, 0, 1.0f, 2.1f, OpeningKind.Door,
                 Mats.Paint("HouseDoor_" + s.Seed % 4, HouseDoorColors[s.Seed % 4])) };

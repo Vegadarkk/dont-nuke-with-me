@@ -79,7 +79,8 @@ namespace DNWM.EditorTools
             if (existing) return existing;
             Directory.CreateDirectory("Assets/DNWM/Materials/Props");
             var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = key };
-            var diff = FindTex(id, slot, "diff");
+            // cut-out plants: diffuse with the alpha mask merged in (tools: <id>_diffa_2k.png)
+            var diff = FindTex(id, slot, "diffa") ?? FindTex(id, slot, "diff");
             if (diff) m.SetTexture("_BaseMap", diff);
             var nor = FindTex(id, slot, "nor_gl");
             if (nor)

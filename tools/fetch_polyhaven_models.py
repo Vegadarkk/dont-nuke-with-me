@@ -14,7 +14,12 @@ security_light flood_lights grass_medium_01 mounted_fluorescent_lights hanging_i
 WoodenChair_01 Sofa_01 Television_01 wooden_picnic_table overhead_crane metal_jerrycan portable_generator
 industrial_storage_cart drawer_cabinet dining_table dining_chair_02 old_bed_frame electric_stove vintage_microwave
 ceiling_fan bar_chair_round_01 wooden_display_shelves_01 standing_chalkboard_01 metal_tool_chest tool_cart
-ladder_sectioned_01 trashbag korean_public_payphone_01 outdoor_table_chair_set_01 planter_box_01""".split()
+ladder_sectioned_01 trashbag korean_public_payphone_01 outdoor_table_chair_set_01 planter_box_01
+grass_medium_02 grass_bermuda_01 dandelion_01 nettle_plant celandine_01 periwinkle_plant moss_01 dry_branches_medium_01
+bark_debris_01 root_cluster_01""".split()
+# ground cover is seen up close: fetch its textures at 2k
+HIRES = {"grass_medium_01", "grass_medium_02", "grass_bermuda_01", "dandelion_01", "nettle_plant", "celandine_01",
+         "periwinkle_plant", "moss_01", "dry_branches_medium_01", "bark_debris_01", "root_cluster_01"}
 TREE_TEXTURES = ["tree_small_02", "fir_tree_01"]
 UA = {"User-Agent": "dnwm-asset-fetch/1.0"}
 
@@ -39,12 +44,13 @@ def download(url, path):
 
 
 def fetch(root, name, with_fbx):
-    fbx = get_json(f"https://api.polyhaven.com/files/{name}")["fbx"]["1k"]["fbx"]
+    res = "2k" if name in HIRES else "1k"
+    fbx = get_json(f"https://api.polyhaven.com/files/{name}")["fbx"][res]["fbx"]
     folder = os.path.join(root, name)
     if with_fbx:
         download(fbx["url"], os.path.join(folder, f"{name}.fbx"))
     for rel, info in fbx.get("include", {}).items():
-        if rel.endswith("_disp_1k.png") or rel.endswith("_disp_1k.jpg"):
+        if "_disp_" in rel:
             continue
         download(info["url"], os.path.join(folder, rel))
     return name

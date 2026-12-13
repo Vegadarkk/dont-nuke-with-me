@@ -51234,11 +51234,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DNWM.IsoViewCamera
   target: {x: -35.4, y: 0.15, z: 11.55}
   distance: 46
-  pitch: 48
   yaw: 45
   panSpeed: 18
   minDistance: 12
   maxDistance: 160
+  zoomSmoothing: 10
+  pitchClose: 36
+  pitchFar: 55
+  shadowDistanceClose: 60
+  shadowDistanceFar: 220
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!81 &1409280820
 AudioListener:
   m_ObjectHideFlags: 0

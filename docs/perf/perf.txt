@@ -1,0 +1,39 @@
+GPU: NVIDIA GeForce RTX 5080, 15977 MB; 1920x1080, post on, shadows on
+spot	dist_m	avg_ms	p95_ms	fps
+lincoln_strip	60	11,2	13,1	89
+lincoln_strip	150	10,8	11,6	92
+lincoln_strip	350	11,4	11,5	88
+lincoln_houses	60	12,0	13,2	83
+lincoln_houses	150	11,9	12,9	84
+lincoln_houses	350	13,2	14,9	76
+i5_bridges	60	11,5	12,6	87
+i5_bridges	150	11,1	12,0	90
+i5_bridges	350	10,7	11,8	93
+downtown	60	11,2	17,7	89
+downtown	150	9,6	10,2	104
+downtown	350	9,6	11,6	104
+tacoma_dome	60	7,4	8,1	135
+tacoma_dome	150	7,5	8,2	134
+tacoma_dome	350	8,9	9,7	112
+port	60	6,7	7,3	150
+port	150	6,7	7,3	150
+port	350	6,8	7,6	147
+mall	60	7,8	9,1	129
+mall	150	7,9	8,9	127
+mall	350	12,6	13,9	79
+south_end	60	10,6	11,4	95
+south_end	150	10,7	11,8	93
+south_end	350	9,7	10,8	103
+forest_edge	60	46,8	53,1	21
+forest_edge	150	34,5	36,1	29
+forest_edge	350	41,0	42,3	24
+breakdown at lincoln_houses 150 m: full 13,2 ms
+  Houses (instanced): 148753 instances, 722 templates, 24 walls, 7 roofs, submeshes avg 16,3, tris avg 13860
+  instanced draw calls per render (all components, last one counted): 2462, instances 4023
+  no terrain trees 8,4 ms
+  no instanced houses/props 6,8 ms
+  no city meshes (roads, big buildings) 6,2 ms
+  no sun shadows 8,5 ms
+  no post-processing 12,4 ms
+  terrain only 1,8 ms
+ALL	-	13,3	41,5	75

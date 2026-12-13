@@ -216,15 +216,17 @@ namespace DNWM.EditorTools
         }
 
         // ---- Shared palette (named so every builder uses the same look) ----
-        public static Material Asphalt => PBR("asphalt_02", 6f, new Color(0.78f, 0.78f, 0.8f), 0.55f);
+        // cracked, sun-bleached grey asphalt (Poly Haven asphalt_02), the look of Tacoma residential streets
+        public static Material Asphalt => PBR("asphalt_02", 6f, new Color(0.9f, 0.9f, 0.9f), 0.45f);
         public static Material AsphaltWorn => PBR("worn_asphalt", 5f, new Color(0.85f, 0.85f, 0.85f), 0.5f);
-        public static Material Sidewalk => PBR("square_concrete_pavers", 2.4f, new Color(0.93f, 0.92f, 0.9f), 0.6f);
+        // 1.5 m poured concrete panels
+        public static Material Sidewalk => PBR("acg_pavingstones002", 6f, new Color(0.95f, 0.95f, 0.94f), 0.3f);
         public static Material Curb => PBR("concrete_floor_02", 2f, new Color(0.85f, 0.85f, 0.83f), 0.5f);
         public static Material Concrete => PBR("concrete_pavement", 4f, Color.white, 0.5f);
         public static Material Grass => PBR("leafy_grass", 4f, new Color(0.82f, 0.9f, 0.78f), 0.5f);
         public static Material Dirt => PBR("forest_floor", 4f, Color.white, 0.5f);
         public static Material Gravel => PBR("gravel_road", 4f, Color.white, 0.5f);
-        public static Material RoofGravel => PBR("tarred_gravel", 4f, new Color(0.75f, 0.75f, 0.75f), 0.4f);
+        public static Material RoofGravel => PBR("acg_concrete034", 6f, new Color(0.92f, 0.92f, 0.9f), 0.15f);
         public static Material Shingles => PBR("grey_roof_01", 3f, new Color(0.7f, 0.7f, 0.72f), 0.5f);
         public static Material Corrugated => PBR("corrugated_iron_02", 3f, Color.white, 0.8f);
         public static Material RustyMetal => PBR("rusty_metal_02", 2f, Color.white, 0.7f);

@@ -38,6 +38,57 @@ namespace DNWM.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             QualitySettings.SetQualityLevel(1, true); // "PC"
             EditorUtility.SetDirty(rp);
+            ConfigureRenderer();
+        }
+
+        // contact shadows (SSAO) strong enough to ground cars, kerbs and walls; screen-space reflections for
+        // paint, glass and wet asphalt
+        static void ConfigureRenderer()
+        {
+            const string path = "Assets/Settings/PC_Renderer.asset";
+            var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path);
+            if (data == null) { Debug.LogWarning("PC_Renderer missing"); return; }
+            var ssao = data.rendererFeatures.Find(f => f is ScreenSpaceAmbientOcclusion);
+            if (ssao != null)
+            {
+                var so = new SerializedObject(ssao);
+                void S(string p, float v)
+                {
+                    var prop = so.FindProperty("m_Settings." + p);
+                    if (prop == null) { Debug.LogWarning("SSAO property missing: " + p); return; }
+                    if (prop.propertyType == SerializedPropertyType.Boolean) prop.boolValue = v > 0.5f;
+                    else if (prop.propertyType == SerializedPropertyType.Integer || prop.propertyType == SerializedPropertyType.Enum) prop.intValue = (int)v;
+                    else prop.floatValue = v;
+                }
+                S("Intensity", 1.1f);
+                S("Radius", 0.9f);
+                S("DirectLightingStrength", 0.35f);
+                S("Downsample", 0);
+                S("AfterOpaque", 0);
+                S("Source", 1);          // depth + normals
+                S("BlurQuality", 0);     // high
+                S("Samples", 0);         // high
+                so.ApplyModifiedPropertiesWithoutUndo();
+                ssao.SetActive(true);
+            }
+            if (!data.rendererFeatures.Exists(f => f is ScreenSpaceReflectionRendererFeature))
+            {
+                var ssr = ScriptableObject.CreateInstance<ScreenSpaceReflectionRendererFeature>();
+                ssr.name = "ScreenSpaceReflection";
+                AssetDatabase.AddObjectToAsset(ssr, data);
+                var so = new SerializedObject(data);
+                var list = so.FindProperty("m_RendererFeatures");
+                var map = so.FindProperty("m_RendererFeatureMap");
+                list.arraySize++;
+                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = ssr;
+                map.arraySize++;
+                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ssr, out _, out long id);
+                map.GetArrayElementAtIndex(map.arraySize - 1).longValue = id;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            data.SetDirty();
+            EditorUtility.SetDirty(data);
+            AssetDatabase.SaveAssetIfDirty(data);
         }
 
         static Cubemap Sky(string path)
@@ -75,15 +126,16 @@ namespace DNWM.EditorTools
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = overcast ? new Color(0.66f, 0.7f, 0.74f) : new Color(0.68f, 0.76f, 0.84f);
-            RenderSettings.fogStartDistance = 120f;
-            RenderSettings.fogEndDistance = 650f;
+            // the iso camera sits 300-900 m from the ground: haze only on the far city
+            RenderSettings.fogStartDistance = 900f;
+            RenderSettings.fogEndDistance = 6000f;
 
             // sun (late-September afternoon, from the south-west)
             var sunGo = new GameObject("Sun");
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = overcast ? new Color(0.92f, 0.94f, 1f) : new Color(1f, 0.93f, 0.82f);
-            sun.intensity = overcast ? 1.1f : 2.1f;
+            sun.intensity = overcast ? 1.1f : 1.7f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = overcast ? 0.55f : 0.9f;
             sunGo.transform.rotation = Quaternion.Euler(sunPitch, sunYaw, 0);
@@ -108,6 +160,11 @@ namespace DNWM.EditorTools
             var smh = profile.Add<ShadowsMidtonesHighlights>(true);
             smh.shadows.value = new Vector4(0.96f, 0.98f, 1.06f, 0f);
             smh.highlights.value = new Vector4(1.04f, 1.01f, 0.97f, 0f);
+            var ssrv = profile.Add<ScreenSpaceReflectionVolumeSettings>(true);
+            ssrv.mode.Override(ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly);
+            ssrv.reflectionStrength.Override(1f);
+            ssrv.minimumSmoothness.Override(0.35f);
+            ssrv.smoothnessFadeStart.Override(0.5f);
             var vig = profile.Add<Vignette>(true);
             vig.intensity.value = 0.22f;
             vig.smoothness.value = 0.5f;

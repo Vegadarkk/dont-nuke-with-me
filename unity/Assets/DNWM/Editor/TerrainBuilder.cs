@@ -101,16 +101,17 @@ namespace DNWM.EditorTools
             const string mv = "Assets/MicroVerse-Extras/Terrain Textures/Layers/";
             var layers = new[]
             {
-                Layer(mv + "Grass 04.terrainlayer", 4f, Color.white),
-                Layer(mv + "Grass 09.terrainlayer", 5f, Color.white),
+                PhLayer("acg_grass002", 3f),
+                PhLayer("acg_grass003", 4f),
                 Layer(mv + "Leaves 01.terrainlayer", 4f, new Color(0.8f, 0.8f, 0.75f)),
-                Layer(mv + "Soil 01.terrainlayer", 4f, Color.white),
+                PhLayer("acg_ground037", 4f),
                 Layer(mv + "Sand 02.terrainlayer", 5f, Color.white),
-                PhLayer("asphalt_02", 6f),
-                Layer(mv + "Gravel 05.terrainlayer", 4f, Color.white),
+                PhLayer("asphalt_02", 7f),
+                PhLayer("acg_road013a", 8f),
                 Layer(mv + "Gravel 06.terrainlayer", 6f, Color.white),
             };
             var protos = TreePrototypes();
+            detailProtos = DetailPrototypes();
             var root = new GameObject("Terrain").transform;
             var grid = new Terrain[Tiles, Tiles];
             for (int tz = 0; tz < Tiles; tz++)
@@ -330,7 +331,7 @@ namespace DNWM.EditorTools
                     if (R() < 0.7f) Add(wx, wz, conifers, 22f, 48f); else Add(wx, wz, broadleaf, 12f, 24f);
                 }
                 else if (c == Meadow && R() < 0.05f) Add(wx, wz, broadleaf, 8f, 18f);
-                else if (c == Lawn && R() < 0.022f && FarFrom(wx, wz, Building, 4f) && FarFrom(wx, wz, Asphalt, 3f))
+                else if (c == Lawn && R() < 0.05f && FarFrom(wx, wz, Building, 4f) && FarFrom(wx, wz, Asphalt, 3f))
                 {
                     if (R() < 0.3f) Add(wx, wz, conifers, 15f, 35f); else Add(wx, wz, street, 7f, 16f);
                 }
@@ -354,6 +355,166 @@ namespace DNWM.EditorTools
 
         // ---- tiles ----
 
+        // ---- ground cover: photoscanned Poly Haven plants (tools/ground_cover_clumps.py) as instanced terrain details ----
+
+        static DetailPrototype[] detailProtos = new DetailPrototype[0];
+        const string ClumpDir = "Assets/DNWM/Generated/GroundCover/";
+        const int DetailRes = 2048;               // 1.25 m cells
+        const float DetailCell = TileSize / DetailRes;
+        // clump, density per m² on lawn / meadow / woods, scale range
+        static readonly (string clump, float lawn, float meadow, float wood, float s0, float s1)[] Ground =
+        {
+            ("grass_medium_01_00", 1.1f, 0.9f, 0.1f, 1.0f, 1.6f),
+            ("grass_medium_01_02", 1.1f, 0.9f, 0.1f, 1.0f, 1.6f),
+            ("grass_medium_01_04", 1.3f, 0.8f, 0.1f, 1.0f, 1.6f),
+            ("grass_medium_01_08", 0.25f, 1.2f, 0.2f, 1.2f, 2.0f),
+            ("grass_medium_02_02", 0.6f, 1.4f, 0.2f, 1.0f, 1.7f),
+            ("grass_medium_02_04", 0.12f, 0.9f, 0.2f, 1.0f, 1.6f),
+            ("celandine_01_00", 0.1f, 0.25f, 0.4f, 1.0f, 1.4f),
+            ("dandelion_01_00", 0.12f, 0.2f, 0f, 1.0f, 1.5f),
+            ("dandelion_01_01", 0.08f, 0.15f, 0f, 1.0f, 1.5f),
+            ("nettle_plant_04", 0f, 0.3f, 0.5f, 1.8f, 2.8f),
+            ("periwinkle_plant_00", 0.02f, 0.08f, 0.8f, 1.2f, 1.8f),
+            ("periwinkle_plant_02", 0.02f, 0.08f, 0.8f, 1.2f, 1.8f),
+        };
+        const byte GNone = 0, GLawn = 1, GMeadow = 2, GWood = 3;
+
+        static Material GroundMat(string species)
+        {
+            var path = $"{VegDir}/GC_{species}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return m;
+            var dir = $"Assets/DNWM/PolyHaven/Models/{species}/textures/{species}";
+            var diff = dir + "_diffa_2k.png";
+            if (AssetImporter.GetAtPath(diff) is TextureImporter ti && !ti.alphaIsTransparency)
+            {
+                ti.alphaIsTransparency = true;
+                ti.mipMapsPreserveCoverage = true;
+                ti.alphaTestReferenceValue = 0.5f;
+                ti.SaveAndReimport();
+            }
+            var nor = dir + "_nor_gl_2k.exr";
+            if (AssetImporter.GetAtPath(nor) is TextureImporter ni && ni.textureType != TextureImporterType.NormalMap)
+            {
+                ni.textureType = TextureImporterType.NormalMap;
+                ni.SaveAndReimport();
+            }
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "GC_" + species };
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(diff));
+            // no normal map: the clump meshes carry up-facing normals (tools/ground_cover_clumps.py)
+            m.SetFloat("_AlphaClip", 1);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_Cull", 0);
+            m.SetFloat("_Smoothness", 0.18f);
+            m.SetFloat("_Metallic", 0f);
+            m.renderQueue = 2450;
+            m.enableInstancing = true;
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        static DetailPrototype[] DetailPrototypes()
+        {
+            var list = new List<DetailPrototype>();
+            foreach (var g in Ground)
+            {
+                Mesh mesh = null;
+                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(ClumpDir + g.clump + ".fbx"))
+                    if (o is Mesh mm) { mesh = mm; break; }
+                if (mesh == null) { Debug.LogWarning("missing clump " + g.clump); continue; }
+                var species = g.clump.Substring(0, g.clump.LastIndexOf('_'));
+                var go = new GameObject(g.clump);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = GroundMat(species);
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{VegDir}/GC_{g.clump}.prefab");
+                Object.DestroyImmediate(go);
+                list.Add(new DetailPrototype
+                {
+                    prototype = prefab, usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit,
+                    minWidth = g.s0, maxWidth = g.s1, minHeight = g.s0, maxHeight = g.s1, noiseSpread = 0.4f,
+                    healthyColor = Color.white, dryColor = new Color(0.85f, 0.8f, 0.65f),
+                    alignToGround = 0.6f, positionJitter = 1f, useDensityScaling = true,
+                });
+            }
+            return list.ToArray();
+        }
+
+        static void PlaceGround(TerrainData td, float x0, float z0, byte[] cls)
+        {
+            td.SetDetailResolution(DetailRes, 64);
+            td.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
+            float cellArea = DetailCell * DetailCell;
+            var layer = new int[DetailRes, DetailRes];
+            for (int k = 0; k < Ground.Length && k < td.detailPrototypes.Length; k++)
+            {
+                var g = Ground[k];
+                for (int j = 0; j < DetailRes; j++)
+                for (int i = 0; i < DetailRes; i++)
+                {
+                    byte c = cls[(j >> 1) * AlphaRes + (i >> 1)];
+                    float d = c == GLawn ? g.lawn : c == GMeadow ? g.meadow : c == GWood ? g.wood : 0f;
+                    if (d <= 0f) { layer[j, i] = 0; continue; }
+                    float wx = x0 + (i + 0.5f) * DetailCell, wz = z0 + (j + 0.5f) * DetailCell;
+                    // patchy: denser tufts, thin spots and species clustering
+                    float patch = Mathf.PerlinNoise(wx * 0.11f + k * 13.7f, wz * 0.11f - k * 5.3f);
+                    float n = d * cellArea * Mathf.Lerp(0.15f, 1.9f, patch);
+                    int whole = (int)n;
+                    layer[j, i] = whole + (Hash(i, j, k) < n - whole ? 1 : 0);
+                }
+                td.SetDetailLayer(0, 0, k, layer);
+            }
+        }
+
+        static float Hash(int i, int j, int k)
+        {
+            uint h = (uint)(i * 73856093) ^ (uint)(j * 19349663) ^ (uint)(k * 83492791);
+            h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+            return (h & 0xffffff) / 16777216f;
+        }
+
+        /// <summary>Removes ground cover under roads, kerbs and sidewalks (segments a-b with a half width).</summary>
+        public static void ClearGround(List<(Vector2 a, Vector2 b, float r)> segs)
+        {
+            foreach (var t in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
+            {
+                var td = t.terrainData;
+                if (td.detailPrototypes.Length == 0) continue;
+                float x0 = t.transform.position.x, z0 = t.transform.position.z;
+                var mask = new bool[DetailRes, DetailRes];
+                bool any = false;
+                foreach (var (a, b, r) in segs)
+                {
+                    float rr = r + DetailCell * 0.5f;
+                    int i0 = Mathf.FloorToInt((Mathf.Min(a.x, b.x) - rr - x0) / DetailCell), i1 = Mathf.CeilToInt((Mathf.Max(a.x, b.x) + rr - x0) / DetailCell);
+                    int j0 = Mathf.FloorToInt((Mathf.Min(a.y, b.y) - rr - z0) / DetailCell), j1 = Mathf.CeilToInt((Mathf.Max(a.y, b.y) + rr - z0) / DetailCell);
+                    if (i1 < 0 || j1 < 0 || i0 >= DetailRes || j0 >= DetailRes) continue;
+                    i0 = Mathf.Max(i0, 0); j0 = Mathf.Max(j0, 0); i1 = Mathf.Min(i1, DetailRes - 1); j1 = Mathf.Min(j1, DetailRes - 1);
+                    var ab = b - a;
+                    float l2 = Mathf.Max(ab.sqrMagnitude, 1e-6f);
+                    for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        var p = new Vector2(x0 + (i + 0.5f) * DetailCell, z0 + (j + 0.5f) * DetailCell);
+                        float u = Mathf.Clamp01(Vector2.Dot(p - a, ab) / l2);
+                        if ((p - (a + ab * u)).sqrMagnitude <= rr * rr) { mask[j, i] = true; any = true; }
+                    }
+                }
+                if (!any) continue;
+                for (int k = 0; k < td.detailPrototypes.Length; k++)
+                {
+                    var layer = td.GetDetailLayer(0, 0, DetailRes, DetailRes, k);
+                    for (int j = 0; j < DetailRes; j++)
+                    for (int i = 0; i < DetailRes; i++)
+                        if (mask[j, i]) layer[j, i] = 0;
+                    td.SetDetailLayer(0, 0, k, layer);
+                }
+                EditorUtility.SetDirty(td);
+            }
+        }
+
         static Terrain Tile(int tx, int tz, TerrainLayer[] layers, TreePrototype[] protos, Transform parent)
         {
             var td = new TerrainData { heightmapResolution = HeightRes, alphamapResolution = AlphaRes, baseMapResolution = 1024 };
@@ -375,14 +536,18 @@ namespace DNWM.EditorTools
             // splat: land cover one-hot, softened with a 3x3 blur, then slope and shoreline rules
             int n = layers.Length;
             var hard = new float[AlphaRes + 2, AlphaRes + 2, n];
+            var gcls = new byte[AlphaRes * AlphaRes];
             for (int j = -1; j <= AlphaRes; j++)
             for (int i = -1; i <= AlphaRes; i++)
             {
                 float wx = x0 + (i + 0.5f) * CoverCell, wz = z0 + (j + 0.5f) * CoverCell;
                 float e = Elevation(wx, wz);
                 float slope = Slope(wx, wz);
-                int l = SplatLayer(Cover(wx, wz), e, slope, wx, wz);
+                byte cv = Cover(wx, wz);
+                int l = SplatLayer(cv, e, slope, wx, wz);
                 hard[j + 1, i + 1, l] = 1f;
+                if (i >= 0 && j >= 0 && i < AlphaRes && j < AlphaRes && cv != Building && slope < 40f)
+                    gcls[j * AlphaRes + i] = l == LLawn ? GLawn : l == LMeadow ? GMeadow : l == LForest ? GWood : GNone;
             }
             var a = new float[AlphaRes, AlphaRes, n];
             for (int j = 0; j < AlphaRes; j++)
@@ -403,6 +568,9 @@ namespace DNWM.EditorTools
             td.treePrototypes = protos;
             td.RefreshPrototypes();
             PlaceTrees(td, x0, z0, protos);
+            td.detailPrototypes = detailProtos;
+            td.RefreshPrototypes();
+            PlaceGround(td, x0, z0, gcls);
             EditorUtility.SetDirty(td);
             AssetDatabase.SaveAssetIfDirty(td);
 
@@ -417,6 +585,8 @@ namespace DNWM.EditorTools
             t.treeDistance = 1200f;
             t.treeBillboardDistance = 1200f;
             t.treeMaximumFullLODCount = 5000;
+            t.detailObjectDistance = 130f;
+            t.detailObjectDensity = 1f;
             t.materialTemplate = TerrainMat();
             return t;
         }
@@ -429,7 +599,7 @@ namespace DNWM.EditorTools
             switch (c)
             {
                 case Asphalt: return LAsphalt;
-                case Gravel: return n > 0.72f ? LSoil : LGravel;
+                case Gravel: return n > 0.75f ? LRock : LGravel;
                 case Building: return LLawn;   // hidden under the building, keeps yards clean
                 case Soil: return LSoil;
                 case Sand: return LSand;
