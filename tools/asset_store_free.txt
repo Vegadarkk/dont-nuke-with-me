@@ -1,0 +1,80 @@
+# Free Unity Asset Store packages picked for the realistic look (id  name). Add to My Assets, then import in the editor.
+# nature / terrain
+232166 Realistic Pine Tree Pack
+229716 European Forests - Realistic Trees
+279431 Big Oak Tree FREE
+301037 Big Poplar Tree FREE
+260312 Free English Oak Set
+404662 World Trees - Northern Woodland
+241435 Trees Collection Asset PBR
+401552 FREE PLANE TREE
+168396 Environment Pack: Free Forest Sample
+416546 Forest Starter
+52977 Nature Starter Kit 2
+196185 Scan Stump Vol.1
+130876 Photoscanned MoutainsRocks PBR
+51251 Realistic Rock
+327620 CliffStonePackL
+85318 Nature Realistic Props Pack
+182593 3D Realistic Terrain Free
+47726 Realistic Terrain Collection LITE
+381800 Essential Nature Pack
+437534 Nature & Vegetation Pack
+404640 FREE 3D VEGETATION PACK
+# city
+16272 NYC Block #6
+309482 Street Lights Pack 01
+211850 Realistic Fences Pack
+118763 Rubble and Debris - Modular Set - Free Sample
+171071 Industrial Models
+213421 Street_Vehicles_Pack_Autobus_Tram
+120339 UAA - City Props - Vehicles
+422960 Gas & Dash FREE - Modular Gas Station Convenience Store
+239419 Fast Food Restaurant Kit
+317175 Modular Subway Tunnels
+133601 Roadside Tales Free - Modular Fence Narrative Pack
+137690 Roadside Tales Free - Modular Bridge Narrative Pack
+123998 Fence Concrete V1
+353008 Car garage shop - Game environment
+264577 Surveillance Camera
+# vehicles
+317900 American Sedans: Taxi, Police, Classic
+162677 HEAVY POLICE CAR
+305319 Realistic Mobile Car #26 (Demo)
+52496 Police Car & Helicopter
+76704 SurrounDead - Free Sample
+230202 Off-Road Military
+# interiors
+330002 Furniture Mega Pack - Free
+124055 Apartment Kit
+80117 PBR - Hospital Horror Pack. Free
+435864 Hospital Assets
+263284 Kitchen Set - Interior
+263462 Bathroom Set - Interior
+264498 Bedroom Set - Interior
+263303 Table Set - Interior
+263077 Hall Set - Interior
+263004 Chair and Sofa set
+185990 Furniture used set
+185643 Computer corner tables
+70884 Office Room Furniture
+199726 3D Game Asset - Table & Chair Sets
+314464 VINTAGE LIVING ROOM 3D GAME PACK
+107993 Realistic Bed 01
+56405 Locker
+146225 Apartment Door
+203080 Rewind Memory - Free 1980s Retro Room
+153273 Restaurant Interior Full Pack
+217600 Coffee Shop Environment
+115164 Furniture Pack (13 objects)
+264116 P3D: Indoor Design Starter Kit
+26193 TV Set
+103789 Tim's Assets - Old Ceiling Fan
+68960 Garden Realistic Tools
+344198 Military Hard Case B
+# gun shop
+254971 PBR Machine Gun
+288921 ASGS Classic Revolver - Trial
+224573 A3500X Pistol
+180663 Free FPS Weapon - AKM
+123791 HQ PBR Combat Knives pack

@@ -1,0 +1,48 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.apk
+*.aab
+*.unitypackage
+crashlytics-buildid.txt
+
+# Third-party Asset Store / Poly Haven content: not redistributable in this repo.
+# Re-create locally with tools/asset_store_download.txt + AssetStoreFetch + tools/extract_unitypackages.py.
+/Assets/*
+!/Assets/DNWM/
+!/Assets/DNWM.meta
+!/Assets/Scenes/
+!/Assets/Scenes.meta
+!/Assets/Settings/
+!/Assets/Settings.meta
+!/Assets/TextMesh Pro/
+!/Assets/TextMesh Pro.meta
+!/Assets/InputSystem_Actions.inputactions*
+/Assets/DNWM/PolyHaven/
+/Assets/DNWM/PolyHaven.meta
+/Assets/Scenes/ZNS3D/
+/Assets/Scenes/ZNS3D.meta
+# Rebuilt by the DNWM builders (TerrainBuilder, CityBuilder...)
+/Assets/DNWM/Generated/
+/Assets/DNWM/Generated.meta
