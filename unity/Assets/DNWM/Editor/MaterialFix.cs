@@ -31,7 +31,8 @@ namespace DNWM.EditorTools
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (m == null || m.shader == null) continue;
                 var sn = m.shader.name;
-                bool broken = sn == "Hidden/InternalErrorShader";
+                bool broken = sn == "Hidden/InternalErrorShader" || sn.StartsWith("HDRP/") || sn.Contains("Tree Creator")
+                    || (sn == "Universal Render Pipeline/Lit" && m.GetTexture("_BaseMap") == null && SavedTex(m, "_BaseColorMap", "_MainTex") != null);
                 if (!Convertible.Contains(sn) && !broken) continue;
                 Convert(m, sn, lit);
                 EditorUtility.SetDirty(m);
@@ -47,10 +48,38 @@ namespace DNWM.EditorTools
             EditorApplication.Exit(0);
         }
 
+        // Reads the material's serialized texture slots, which survive a missing or switched shader.
+        static Texture SavedTex(Material m, params string[] names)
+        {
+            var so = new SerializedObject(m);
+            var envs = so.FindProperty("m_SavedProperties.m_TexEnvs");
+            foreach (var n in names)
+                for (int i = 0; i < envs.arraySize; i++)
+                {
+                    var e = envs.GetArrayElementAtIndex(i);
+                    if (e.FindPropertyRelative("first").stringValue != n) continue;
+                    var t = e.FindPropertyRelative("second.m_Texture").objectReferenceValue as Texture;
+                    if (t != null) return t;
+                }
+            return null;
+        }
+
+        static float SavedFloat(Material m, string name, float fallback)
+        {
+            var so = new SerializedObject(m);
+            var fl = so.FindProperty("m_SavedProperties.m_Floats");
+            for (int i = 0; i < fl.arraySize; i++)
+            {
+                var e = fl.GetArrayElementAtIndex(i);
+                if (e.FindPropertyRelative("first").stringValue == name) return e.FindPropertyRelative("second").floatValue;
+            }
+            return fallback;
+        }
+
         static Texture Tex(Material m, params string[] names)
         {
             foreach (var n in names) if (m.HasProperty(n) && m.GetTexture(n) != null) return m.GetTexture(n);
-            return null;
+            return SavedTex(m, names);
         }
 
         static void Convert(Material m, string from, Shader lit)
@@ -59,6 +88,7 @@ namespace DNWM.EditorTools
             var mainST = m.HasProperty("_MainTex") ? new Vector4(m.mainTextureScale.x, m.mainTextureScale.y, m.mainTextureOffset.x, m.mainTextureOffset.y) : new Vector4(1, 1, 0, 0);
             var color = m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
             var normal = Tex(m, "_BumpMap", "_NormalMap", "_Normal");
+            if (!m.HasProperty("_Color") && SavedTex(m, "_BaseColorMap") != null) color = Color.white;
             var bumpScale = m.HasProperty("_BumpScale") ? m.GetFloat("_BumpScale") : 1f;
             var metalMap = Tex(m, "_MetallicGlossMap", "_MetallicMap");
             var specMap = Tex(m, "_SpecGlossMap", "_SpecularMap");
@@ -69,7 +99,9 @@ namespace DNWM.EditorTools
             var gloss = m.HasProperty("_Glossiness") ? m.GetFloat("_Glossiness") : (m.HasProperty("_Shininess") ? m.GetFloat("_Shininess") * 0.5f : 0.3f);
             var glossScale = m.HasProperty("_GlossMapScale") ? m.GetFloat("_GlossMapScale") : gloss;
             float mode = m.HasProperty("_Mode") ? m.GetFloat("_Mode") : 0f;
-            bool cutout = from.Contains("Cutout") || from.Contains("Leaves") || mode == 1f;
+            var lname = m.name.ToLowerInvariant();
+            bool cutout = from.Contains("Cutout") || from.Contains("Leaves") || mode == 1f || SavedFloat(m, "_AlphaCutoffEnable", 0f) > 0.5f
+                || lname.Contains("leaf") || lname.Contains("leaves") || lname.Contains("foliage") || lname.Contains("branch") || lname.Contains("needle");
             bool transparent = (from.Contains("Transparent") && !cutout) || mode >= 2f;
             var cutoff = m.HasProperty("_Cutoff") ? m.GetFloat("_Cutoff") : 0.5f;
             bool spec = from.Contains("Specular");

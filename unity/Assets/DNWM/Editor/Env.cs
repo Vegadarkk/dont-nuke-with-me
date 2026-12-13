@@ -67,8 +67,10 @@ namespace DNWM.EditorTools
             RenderSettings.ambientMode = AmbientMode.Skybox;
             RenderSettings.ambientIntensity = 1.0f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = Sky(overcast ? HdriOvercast : HdriDay);
-            RenderSettings.reflectionIntensity = 1f;
+            // reflections come from the overcast sky: the clear HDRI's sun disc (huge HDR values) blew out
+            // every rough surface facing it as white smears
+            RenderSettings.customReflectionTexture = Sky(HdriOvercast);
+            RenderSettings.reflectionIntensity = 0.8f;
             // light atmospheric haze (Puget Sound air), kept subtle for the iso camera
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
@@ -117,6 +119,7 @@ namespace DNWM.EditorTools
             var vol = volGo.AddComponent<Volume>();
             vol.isGlobal = true;
             vol.sharedProfile = profile;
+            DynamicGI.UpdateEnvironment();
             return sun;
         }
 

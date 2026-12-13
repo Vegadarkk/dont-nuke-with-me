@@ -47,6 +47,11 @@ namespace DNWM.EditorTools
         {
             var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../docs/screenshots", sub));
             Directory.CreateDirectory(dir);
+            // batch mode never computes the skybox ambient probe on its own: without this, shadowed sides go black
+            DynamicGI.UpdateEnvironment();
+            // the first frames of a batch session still show placeholder (white) textures and shaders
+            if (Application.isBatchMode) UnityEditor.EditorSettings.asyncShaderCompilation = false;
+            QualitySettings.streamingMipmapsActive = false;
             var go = new GameObject("Shot Camera");
             var cam = go.AddComponent<Camera>();
             cam.allowHDR = true;
@@ -66,7 +71,7 @@ namespace DNWM.EditorTools
                 cam.transform.SetPositionAndRotation(v.target - rot * Vector3.forward * v.dist, rot);
                 cam.fieldOfView = v.fov;
                 cam.targetTexture = rt;
-                cam.Render();
+                for (int warm = 0; warm < 3; warm++) cam.Render();
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
                 tex.Apply();

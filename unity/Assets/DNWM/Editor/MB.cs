@@ -205,6 +205,8 @@ namespace DNWM.EditorTools
     public static class MeshStore
     {
         public static string Folder = "Assets/DNWM/Generated/Meshes/City";
+        /// <summary>When set, meshes stay in memory (a chunk combiner saves the merged result instead).</summary>
+        public static bool Disabled;
         static readonly HashSet<string> used = new HashSet<string>();
 
         public static void Begin(string folder)
@@ -218,6 +220,7 @@ namespace DNWM.EditorTools
 
         public static void Save(Mesh mesh)
         {
+            if (Disabled) return;
             var baseName = mesh.name;
             foreach (var c in System.IO.Path.GetInvalidFileNameChars()) baseName = baseName.Replace(c, '_');
             var name = baseName;
