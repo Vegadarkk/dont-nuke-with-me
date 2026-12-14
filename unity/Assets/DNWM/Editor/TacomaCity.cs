@@ -177,6 +177,7 @@ namespace DNWM.EditorTools
             propMeshes.Clear();
             noGrass.Clear();
             houses.Clear();
+            walkEdge.Clear();
             try
             {
                 BuildWays(ChunkOf);
@@ -214,6 +215,18 @@ namespace DNWM.EditorTools
 
         // carriageways, kerbs, rails and sidewalks: no grass may grow through them
         static readonly List<(Vector2 a, Vector2 b, float r)> noGrass = new List<(Vector2, Vector2, float)>();
+        // points along the yard-side edge of residential sidewalks, on a 25 m grid: front walks run to them
+        static readonly Dictionary<(int, int), List<Vector2>> walkEdge = new Dictionary<(int, int), List<Vector2>>();
+        static (int, int) Cell25(Vector2 p) => ((int)Mathf.Floor(p.x / 25f), (int)Mathf.Floor(p.y / 25f));
+        static bool NearWalkEdge(Vector2 p, float r)
+        {
+            var (cx, cz) = Cell25(p);
+            for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (walkEdge.TryGetValue((cx + dx, cz + dz), out var l))
+                    foreach (var q in l) if ((q - p).sqrMagnitude < r * r) return true;
+            return false;
+        }
 
         static void BuildWays(System.Func<Vector2, string, Transform> chunkOf)
         {
@@ -366,6 +379,15 @@ namespace DNWM.EditorTools
                                 float HW(Vector2 q, Vector2 qn) => Mathf.Max(H(q + qn * w0), Mathf.Max(H(q + qn * (w0 + w1) / 2), H(q + qn * w1)));
                                 wa = Mathf.Max(HW(sa, sna) + 0.07f, sya - 0.3f);
                                 wb = Mathf.Max(HW(sb, snb) + 0.07f, syb - 0.3f);
+                                float segL = (sb - sa).magnitude;
+                                for (float t = 0; t <= segL; t += 0.8f)
+                                {
+                                    float u = segL > 0 ? t / segL : 0;
+                                    var q = Vector2.Lerp(sa, sb, u) + Vector2.Lerp(sna, snb, u).normalized * (w1 - side * 0.1f);
+                                    var ck = Cell25(q);
+                                    if (!walkEdge.TryGetValue(ck, out var wl)) walkEdge[ck] = wl = new List<Vector2>();
+                                    wl.Add(q);
+                                }
                                 // one tree slot every 9 m along the street, away from the corners
                                 for (float t = Mathf.Ceil((pd0 - 6f) / 9f) * 9f + 6f; t < pd1; t += 9f)
                                 {
@@ -1624,10 +1646,40 @@ namespace DNWM.EditorTools
                 }
             }
 
+            var walkMat = Mats.Sidewalk;
+            int frontWalks = 0;
             foreach (var hs in houses)
             {
                 var n = hs.n; var s = new Vector2(n.y, -n.x);
                 float hw = hs.W / 2, hd = hs.D / 2;
+                // front walk: a concrete path from the porch steps straight out to the sidewalk
+                {
+                    var start = hs.c + s * hs.doorX + n * (hd + 2.6f);
+                    float end = -1f;
+                    for (float t = 0.5f; t < 25f; t += 0.4f)
+                    {
+                        var q = start + n * t;
+                        int cov = TerrainBuilder.Cover(q.x, q.y);
+                        if (cov == 8 || cov == 255) break;
+                        if (NearWalkEdge(q, 0.5f)) { end = t + 0.15f; break; }
+                    }
+                    if (end > 0)
+                    {
+                        var mb = Get(start + n * end / 2);
+                        int k = Mathf.Max(1, Mathf.CeilToInt(end / 1f));
+                        for (int i = 0; i < k; i++)
+                        {
+                            var p0 = start + n * (end * i / k); var p1 = start + n * (end * (i + 1) / k);
+                            var l0 = p0 - s * 0.55f; var r0 = p0 + s * 0.55f; var l1 = p1 - s * 0.55f; var r1 = p1 + s * 0.55f;
+                            float y0 = Mathf.Max(H(l0), H(r0)) + 0.05f, y1 = Mathf.Max(H(l1), H(r1)) + 0.05f;
+                            mb.Quad(walkMat, new Vector3(l0.x, y0, l0.y), new Vector3(l1.x, y1, l1.y), new Vector3(r1.x, y1, r1.y), new Vector3(r0.x, y0, r0.y));
+                            // edges down into the lawn
+                            mb.QuadFacing(walkMat, new Vector3(l0.x, y0 - 0.15f, l0.y), new Vector3(l0.x, y0, l0.y), new Vector3(l1.x, y1, l1.y), new Vector3(l1.x, y1 - 0.15f, l1.y), new Vector3(-s.x, 0, -s.y));
+                            mb.QuadFacing(walkMat, new Vector3(r1.x, y1 - 0.15f, r1.y), new Vector3(r1.x, y1, r1.y), new Vector3(r0.x, y0, r0.y), new Vector3(r0.x, y0 - 0.15f, r0.y), new Vector3(s.x, 0, s.y));
+                        }
+                        frontWalks++;
+                    }
+                }
                 float r = Hash01(hs.c * 1.37f);
                 // back yard: side fences from the house's flanks to the rear line, 7 to 11 m behind the house
                 if (r < 0.7f)
@@ -1664,7 +1716,7 @@ namespace DNWM.EditorTools
                 }
             }
             foreach (var kv in builders) kv.Value.Build(kv.Key.name, kv.Key, false);
-            Debug.Log($"[DNWM] yards: {fences} fence panels, {shrubs} shrubs, {bins} bins around {houses.Count} houses");
+            Debug.Log($"[DNWM] yards: {frontWalks} front walks, {fences} fence panels, {shrubs} shrubs, {bins} bins around {houses.Count} houses");
         }
 
         static float SegDist(Vector2 p, Vector2 a, Vector2 b)
@@ -1865,7 +1917,7 @@ namespace DNWM.EditorTools
                 Shots.Capture("city", new[]
                 {
                     ("c11_car_close", car + Vector3.up * 0.6f, 35f, 28f, 9f, 35f),
-                    ("c16_house_front", houseT, houseYaw + 20f, 12f, 15f, 50f),
+                    ("c16_house_front", houseT, houseYaw + 25f, 28f, 24f, 40f),
                     ("c17_house_iso", houseT, houseYaw + 35f, 40f, 30f, 35f),
                     ("c13_yard", bin, 210f, 40f, 32f, 40f),
                     ("c14_bins", bin, 210f, 35f, 10f, 35f),
