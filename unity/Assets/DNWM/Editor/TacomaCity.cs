@@ -1857,9 +1857,16 @@ namespace DNWM.EditorTools
                 var bin = FindInstance("trashCan01", new Vector2(560, 80));
                 var pole = FindInstance("power_pole", new Vector2(560, 80));
                 Debug.Log($"[DNWM] close-up car at {car}, bin {bin}, pole {pole}");
+                // the house nearest the bin, seen from its front walk
+                var hs = houses.OrderBy(h => (h.c - new Vector2(bin.x, bin.z)).sqrMagnitude).First();
+                var front = hs.c + hs.n * (hs.D / 2);
+                var houseT = new Vector3(front.x, hs.y + 2.2f, front.y);
+                float houseYaw = Yaw(-hs.n);
                 Shots.Capture("city", new[]
                 {
                     ("c11_car_close", car + Vector3.up * 0.6f, 35f, 28f, 9f, 35f),
+                    ("c16_house_front", houseT, houseYaw + 20f, 12f, 15f, 50f),
+                    ("c17_house_iso", houseT, houseYaw + 35f, 40f, 30f, 35f),
                     ("c13_yard", bin, 210f, 40f, 32f, 40f),
                     ("c14_bins", bin, 210f, 35f, 10f, 35f),
                     ("c15_pole", pole + Vector3.up * 5f, 135f, 12f, 30f, 45f),

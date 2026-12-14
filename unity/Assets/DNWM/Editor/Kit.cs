@@ -65,6 +65,8 @@ namespace DNWM.EditorTools
     public static class Kit
     {
         static readonly Vector3 Up = Vector3.up;
+        // house style: painted window frames and flat casing boards around openings (null = commercial look)
+        static Material frameOverride, casing;
 
         // ------------------------------------------------------------------ walls
         /// <summary>
@@ -132,7 +134,16 @@ namespace DNWM.EditorTools
                 mb.QuadFacing(Mats.Trim, P(r.xMin, r.yMin), P(r.xMax, r.yMin), P(r.xMax, r.yMin, recess),
                     P(r.xMin, r.yMin, recess), Up);
 
-            var frame = Mats.Frame;
+            var frame = frameOverride ?? Mats.Frame;
+            if (casing != null && op.Kind != OpeningKind.Vent)
+            {
+                // flat casing boards proud of the siding, a deeper head board on top
+                const float cw = 0.11f, cd = 0.035f;
+                BoxOn(mb, casing, o, nOut, u, new Rect(r.xMin - cw, r.yMin, cw, r.height), -cd, cd);
+                BoxOn(mb, casing, o, nOut, u, new Rect(r.xMax, r.yMin, cw, r.height), -cd, cd);
+                BoxOn(mb, casing, o, nOut, u, new Rect(r.xMin - cw - 0.03f, r.yMax, r.width + 2 * cw + 0.06f, 0.16f), -cd - 0.01f, cd + 0.01f);
+                BoxOn(mb, casing, o, nOut, u, new Rect(r.xMin - cw - 0.04f, r.yMax + 0.16f, r.width + 2 * cw + 0.08f, 0.03f), -cd - 0.04f, cd + 0.04f);
+            }
             switch (op.Kind)
             {
                 case OpeningKind.Window:
@@ -562,6 +573,13 @@ namespace DNWM.EditorTools
             var det = new MB();
             var siding = s.WallMat ?? Mats.PBR("weathered_plank_siding", 2.5f, Color.white, 0.4f);
             var trim = Mats.FrameWhite;
+            frameOverride = trim; casing = trim;
+            try { BuildHouseBody(s, root, rnd, shell, det, siding, trim); }
+            finally { frameOverride = null; casing = null; }
+        }
+
+        static void BuildHouseBody(BuildingSpec s, Transform root, Random rnd, MB shell, MB det, Material siding, Material trim)
+        {
             float W = s.W, D = s.D, hw = W / 2, wallH = s.GroundH + (s.Floors - 1) * s.FloorH;
             float baseH = 0.6f; // raised floor on a foundation
             // foundation
@@ -634,12 +652,67 @@ namespace DNWM.EditorTools
                 new Vector3(px + pw / 2 + 0.2f, baseH + 3.1f, 0), new Vector3(px + pw / 2 + 0.2f, baseH + 2.6f, -pd - 0.3f), new Vector3(0, 1, -0.3f));
             det.QuadFacing(soffit, new Vector3(px - pw / 2 - 0.2f, baseH + 2.6f, -pd - 0.3f), new Vector3(px - pw / 2 - 0.2f, baseH + 3.1f, 0),
                 new Vector3(px + pw / 2 + 0.2f, baseH + 3.1f, 0), new Vector3(px + pw / 2 + 0.2f, baseH + 2.6f, -pd - 0.3f), new Vector3(0, -1, 0.3f));
+            // porch railing: balusters between a bottom and a hand rail, open where the steps come up
+            void Railing(Vector3 a, Vector3 b, float gapC, float gapW)
+            {
+                var d = b - a; float len = d.magnitude; var dir = d / len;
+                float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+                for (float t = 0.1f; t < len - 0.05f; t += 0.13f)
+                {
+                    var q = a + dir * t;
+                    if (gapW > 0 && Mathf.Abs(q.x - gapC) < gapW) continue;
+                    det.Box(trim, q + Vector3.up * (baseH + 0.48f), new Vector3(0.04f, 0.8f, 0.04f), yaw, MB.F.All);
+                }
+                foreach (float ry in new[] { 0.1f, 0.9f })
+                {
+                    if (gapW > 0)
+                    {
+                        float l0 = Mathf.Min(a.x, b.x), l1 = Mathf.Max(a.x, b.x), g0 = gapC - gapW, g1 = gapC + gapW;
+                        if (g0 - l0 > 0.05f) det.Box(trim, new Vector3((l0 + g0) / 2, baseH + ry, a.z), new Vector3(g0 - l0, 0.07f, 0.07f), 0, MB.F.All);
+                        if (l1 - g1 > 0.05f) det.Box(trim, new Vector3((g1 + l1) / 2, baseH + ry, a.z), new Vector3(l1 - g1, 0.07f, 0.07f), 0, MB.F.All);
+                    }
+                    else det.Box(trim, (a + b) / 2 + Vector3.up * (baseH + ry), new Vector3(0.07f, 0.07f, len), yaw, MB.F.All);
+                }
+            }
+            Railing(new Vector3(px - pw / 2 + 0.12f, 0, -pd + 0.12f), new Vector3(px + pw / 2 - 0.12f, 0, -pd + 0.12f), px, 0.75f);
+            Railing(new Vector3(px - pw / 2 + 0.12f, 0, -pd + 0.12f), new Vector3(px - pw / 2 + 0.12f, 0, -0.05f), 0, 0);
+            Railing(new Vector3(px + pw / 2 - 0.12f, 0, -pd + 0.12f), new Vector3(px + pw / 2 - 0.12f, 0, -0.05f), 0, 0);
+            // gutters along both eaves and a downspout at each corner
+            var gutter = Mats.Plain("Gutter", new Color(0.88f, 0.88f, 0.86f), 0.5f, 0.1f);
+            foreach (float gz in new[] { -ov - 0.06f, D + ov + 0.06f })
+            {
+                det.Box(gutter, new Vector3(0, ry - 0.3f, gz), new Vector3(W + 2 * ov, 0.13f, 0.12f), 0, MB.F.All);
+                float wz = gz < 0 ? -0.07f : D + 0.07f;
+                foreach (float dx in new[] { -hw + 0.2f, hw - 0.2f })
+                {
+                    det.Box(gutter, new Vector3(dx, (ry - 0.3f) / 2 - 0.05f, wz), new Vector3(0.08f, ry - 0.3f, 0.08f), 0, MB.F.All);
+                    det.Box(gutter, new Vector3(dx, ry - 0.32f, (wz + gz) / 2), new Vector3(0.08f, 0.08f, Mathf.Abs(gz - wz)), 0, MB.F.All);
+                }
+            }
+            // ridge cap
+            det.Box(Mats.Plain("RidgeCap", new Color(0.18f, 0.18f, 0.19f), 0.25f), new Vector3(0, ry + pitchH + 0.02f, D / 2),
+                new Vector3(W + 2 * ov, 0.08f, 0.32f), 0, MB.F.All);
+            // shutters beside the front windows on some houses
+            if (rnd.NextDouble() < 0.45)
+            {
+                var shutter = Mats.Paint("Shutter_" + s.Seed % 3, ShutterColors[s.Seed % 3]);
+                var fo = new Vector3(-hw, baseH, 0);
+                foreach (var op in front)
+                {
+                    if (op.Kind != OpeningKind.Window) continue;
+                    var r = op.R;
+                    foreach (float sx in new[] { r.xMin - 0.11f - 0.42f, r.xMax + 0.11f })
+                        BoxOn(det, shutter, fo, Vector3.back, Vector3.right, new Rect(sx, r.yMin - 0.02f, 0.42f, r.height + 0.04f), -0.06f, 0.035f);
+                }
+            }
             // porch light
             det.Box(Mats.Emissive("PorchLight", new Color(1f, 0.9f, 0.7f), new Color(1f, 0.8f, 0.55f), 2f),
                 new Vector3(px + 0.85f, baseH + 2.0f, -0.08f), new Vector3(0.16f, 0.24f, 0.12f), 0, MB.F.All);
             shell.Build("Shell", root, true);
             det.Build("Details", root);
         }
+
+        static readonly Color[] ShutterColors = { new Color(0.08f, 0.1f, 0.09f), new Color(0.1f, 0.16f, 0.24f), new Color(0.22f, 0.12f, 0.1f) };
 
         static readonly Color[] HouseDoorColors =
         {
