@@ -31,6 +31,8 @@ namespace DNWM
             public int wallSlot = -1;
             [Tooltip("Submesh drawn with the per-instance roof material, -1 if none.")]
             public int roofSlot = -1;
+            [Tooltip("Props: the instance scale applies to all three axes (buildings scale in plan only).")]
+            public bool uniformScale;
         }
 
         public Template[] templates = Array.Empty<Template>();
@@ -187,7 +189,7 @@ namespace DNWM
                 if (t >= templates.Length || templates[t].mesh == null) continue;
                 var tp = templates[t];
                 int wall = wr & 0xff, roof = wr >> 8;
-                var m = local * Matrix4x4.TRS(p, Quaternion.Euler(0, yaw, 0), new Vector3(s.x, 1, s.y));
+                var m = local * Matrix4x4.TRS(p, Quaternion.Euler(0, yaw, 0), new Vector3(s.x, tp.uniformScale ? s.x : 1, s.y));
                 int inst = mats.Count;
                 mats.Add(m);
                 var ck = ((int)Mathf.Floor(p.x / chunkSize), (int)Mathf.Floor(p.z / chunkSize));

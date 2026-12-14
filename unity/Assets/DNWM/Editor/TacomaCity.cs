@@ -176,6 +176,7 @@ namespace DNWM.EditorTools
             propIndex.Clear();
             propMeshes.Clear();
             noGrass.Clear();
+            houses.Clear();
             try
             {
                 BuildWays(ChunkOf);
@@ -189,6 +190,8 @@ namespace DNWM.EditorTools
                     if (n % 500 == 0) Debug.Log($"[DNWM] buildings {n}");
                 }
                 Debug.Log($"[DNWM] buildings built: {n}");
+                StreetFurniture(ChunkOf);
+                DressYards(ChunkOf);
                 FinishInstanced(root);
                 PlantStreetTrees();
             }
@@ -561,7 +564,7 @@ namespace DNWM.EditorTools
 
         static readonly Dictionary<string, int> propIndex = new Dictionary<string, int>();
 
-        static void AddProp(string prefabPath, Vector3 pos, float yaw, string paint = null)
+        static void AddProp(string prefabPath, Vector3 pos, float yaw, string paint = null, float scale = 1f)
         {
             string key = paint == null ? prefabPath : prefabPath + "#" + paint;
             if (!propIndex.TryGetValue(key, out int ti))
@@ -572,7 +575,7 @@ namespace DNWM.EditorTools
                 propIndex[key] = ti;
             }
             if (ti < 0) return;
-            instances.Add((ti, 0, 0, pos, yaw, 1f, 1f));
+            instances.Add((ti, 0, 0, pos, yaw, scale, scale));
         }
 
         // one combined mesh per prefab: paint variants only swap the paint material
@@ -585,7 +588,7 @@ namespace DNWM.EditorTools
                 var paintMat = paint == null ? null : RemapCar(AssetDatabase.LoadAssetAtPath<Material>(RMDir + "Materials/RMCar26_Paint.mat"), paint);
                 return new DNWM.InstancedBuildings.Template
                 {
-                    mesh = shared.mesh, wallSlot = -1, roofSlot = -1,
+                    mesh = shared.mesh, wallSlot = -1, roofSlot = -1, uniformScale = true,
                     materials = shared.materials.Select(m => paintMat != null && m != null && m.name.StartsWith("CarPaint_") ? paintMat : m).ToArray()
                 };
             }
@@ -632,7 +635,7 @@ namespace DNWM.EditorTools
             AssetDatabase.CreateAsset(mesh, $"{KitDir}/{name}.asset");
             foreach (var p in parts) Object.DestroyImmediate(p.mesh);
             foreach (var m in order) if (m) m.enableInstancing = true;
-            var tpl = new DNWM.InstancedBuildings.Template { mesh = mesh, materials = order.ToArray(), wallSlot = -1, roofSlot = -1 };
+            var tpl = new DNWM.InstancedBuildings.Template { mesh = mesh, materials = order.ToArray(), wallSlot = -1, roofSlot = -1, uniformScale = true };
             propMeshes[prefabPath] = tpl;
             return tpl;
         }
@@ -1074,6 +1077,7 @@ namespace DNWM.EditorTools
                     : Mats.PBR("painted_plaster_wall", 3f, col, 0.3f, 1f, "_" + ColorUtility.ToHtmlStringRGB(col));
                 spec.DoorX = Mathf.Clamp((float)(rnd.NextDouble() - 0.5) * W * 0.5f, -W / 2 + 1.6f, W / 2 - 1.6f);
                 if (W < 4.5f) spec.DoorX = 0;
+                houses.Add((c, nrm, W, D, ground, spec.DoorX));
                 return AddInstanced(spec, false);
             }
             else if (Extrude(b, area, fill, rnd, chunkOf))
@@ -1541,6 +1545,213 @@ namespace DNWM.EditorTools
             Debug.Log($"[DNWM] instanced houses: {instances.Count} from {templates.Count} templates, {wallMats.Count} wall materials");
         }
 
+        // ------------------------------------------------------------------ yards and street furniture
+        // Houses keep a record of their footprint so their yards can be dressed once every building and street exists:
+        // a cedar privacy fence around the back yard, foundation shrubs along the front, wheelie bins at the side.
+        // Street furniture comes from OpenStreetMap (tools/osm_barriers.py): hydrants, utility poles with their wires,
+        // stop signs.
+
+        static readonly List<(Vector2 c, Vector2 n, float W, float D, float y, float doorX)> houses = new List<(Vector2, Vector2, float, float, float, float)>();
+        const string StreetData = "C:/AI/datasets/osm/tacoma_street.txt";
+        const string SD = "Assets/SurrounDead - Free Sample/Prefabs/";
+        const string ShrubPrefab = "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab";
+
+        static bool OnRoad(Vector2 p, float clear) => NearestRoad(p, out _) < clear;
+
+        static void DressYards(System.Func<Vector2, string, Transform> chunkOf)
+        {
+            var builders = new Dictionary<Transform, MB>();
+            MB Get(Vector2 p) { var t = chunkOf(p, "Yards"); if (!builders.TryGetValue(t, out var mb)) builders[t] = mb = new MB(); return mb; }
+            var boards = new[]
+            {
+                // cedar boards, and the silver grey of boards left to weather
+                Mats.PBR("white_planks_clean", 1.8f, new Color(0.78f, 0.6f, 0.45f), 0.15f, 1f, "_fence"),
+                Mats.PBR("white_planks_clean", 1.8f, new Color(0.66f, 0.64f, 0.6f), 0.15f, 1f, "_fence"),
+            };
+            var post = Mats.PBR("dark_wooden_planks", 1f, new Color(0.7f, 0.62f, 0.55f), 0.2f);
+            // fence panels already standing, hashed on a 4 m grid by their midpoint
+            var fenced = new Dictionary<Vector2Int, List<(Vector2 mid, Vector2 dir)>>();
+            Vector2Int Cell(Vector2 q) => new Vector2Int(Mathf.FloorToInt(q.x / 4f), Mathf.FloorToInt(q.y / 4f));
+            int fences = 0, shrubs = 0, bins = 0;
+
+            bool Clear(Vector2 q)
+            {
+                int cov = TerrainBuilder.Cover(q.x, q.y);
+                // not on buildings, water, alleys, driveways or parking (asphalt), nor on the street verge
+                return cov != 8 && cov != 255 && cov != 5 && !OnRoad(q, 7.5f);
+            }
+            // a fence run, cut where it would cross a building, a street or a fence already standing
+            void Fence(Vector2 a, Vector2 b, Material m)
+            {
+                float len = (b - a).magnitude;
+                if (len < 0.8f) return;
+                var dir = (b - a) / len;
+                var nrm = new Vector2(-dir.y, dir.x);
+                int steps = Mathf.Max(1, Mathf.CeilToInt(len / 2.4f));
+                for (int k = 0; k < steps; k++)
+                {
+                    var p0 = a + dir * (len * k / steps);
+                    var p1 = a + dir * (len * (k + 1) / steps);
+                    var mid = (p0 + p1) / 2;
+                    if (!Clear(p0) || !Clear(p1) || !Clear(mid)) continue;
+                    var cm = Cell(mid);
+                    bool twin = false;
+                    for (int gx = -1; gx <= 1 && !twin; gx++)
+                        for (int gz = -1; gz <= 1 && !twin; gz++)
+                            if (fenced.TryGetValue(new Vector2Int(cm.x + gx, cm.y + gz), out var near))
+                                foreach (var f in near)
+                                    if ((f.mid - mid).sqrMagnitude < 1.6f && Mathf.Abs(Vector2.Dot(f.dir, dir)) > 0.9f) { twin = true; break; }
+                    if (twin) continue;
+                    float y0 = H(p0) - 0.05f, y1 = H(p1) - 0.05f;
+                    const float h = 1.85f;
+                    var mb = Get(mid);
+                    float seg = (p1 - p0).magnitude;
+                    // boards: the siding's planks stand upright (u along the height, v along the run), both faces
+                    foreach (float side in new[] { 1f, -1f })
+                    {
+                        var o = nrm * 0.012f * side;
+                        var A = new Vector3(p0.x + o.x, y0, p0.y + o.y); var B = new Vector3(p1.x + o.x, y1, p1.y + o.y);
+                        var up = Vector3.up * h;
+                        var r = new Rect(0f, len * k / steps / 1.8f, h / 1.8f, seg / 1.8f);
+                        if (side > 0) mb.QuadUV(m, A, B, B + up, A + up, r);
+                        else mb.QuadUV(m, B, A, A + up, B + up, new Rect(r.xMin, r.yMin, r.width, r.height));
+                    }
+                    // one post per panel (the boards hide the rails)
+                    mb.Box(post, new Vector3(p0.x - nrm.x * 0.06f, y0 + 1f, p0.y - nrm.y * 0.06f), new Vector3(0.09f, 2f, 0.09f), Yaw(dir));
+                    if (!fenced.TryGetValue(cm, out var list)) fenced[cm] = list = new List<(Vector2, Vector2)>();
+                    list.Add((mid, dir));
+                    fences++;
+                }
+            }
+
+            foreach (var hs in houses)
+            {
+                var n = hs.n; var s = new Vector2(n.y, -n.x);
+                float hw = hs.W / 2, hd = hs.D / 2;
+                float r = Hash01(hs.c * 1.37f);
+                // back yard: side fences from the house's flanks to the rear line, 7 to 11 m behind the house
+                if (r < 0.7f)
+                {
+                    float back = 7f + Hash01(hs.c * 2.11f) * 4f, wing = 1.5f + Hash01(hs.c * 3.7f) * 1.5f;
+                    var m = boards[Hash01(hs.c * 5.3f) < 0.65f ? 0 : 1];
+                    Vector2 P(float x, float z) => hs.c + s * x + n * z;
+                    Fence(P(-hw, -hd * 0.3f), P(-hw - wing, -hd * 0.3f), m);
+                    Fence(P(-hw - wing, -hd * 0.3f), P(-hw - wing, -hd - back), m);
+                    Fence(P(-hw - wing, -hd - back), P(hw + wing, -hd - back), m);
+                    Fence(P(hw + wing, -hd - back), P(hw + wing, -hd * 0.3f), m);
+                    Fence(P(hw + wing, -hd * 0.3f), P(hw, -hd * 0.3f), m);
+                }
+                // foundation shrubs under the front windows, leaving the door path free
+                for (float x = -hw + 1f; x <= hw - 1f; x += 1.7f)
+                {
+                    if (Mathf.Abs(x - hs.doorX) < 1.3f) continue;
+                    var q = hs.c + s * x + n * (hd + 0.95f);
+                    if (Hash01(q) < 0.25f || !Clear(q)) continue;
+                    AddProp(ShrubPrefab, new Vector3(q.x, H(q) - 0.05f, q.y), Hash01(q * 1.9f) * 360f, null, 0.36f + Hash01(q * 4.1f) * 0.18f);
+                    shrubs++;
+                }
+                // wheelie bins by the side of the house, near the front corner
+                if (r > 0.35f)
+                {
+                    float sideSign = Hash01(hs.c * 6.1f) < 0.5f ? -1f : 1f;
+                    for (int k = 0; k < (r > 0.75f ? 2 : 1); k++)
+                    {
+                        var q = hs.c + s * sideSign * (hw + 0.6f) + n * (hd - 1.2f - k * 0.85f);
+                        if (!Clear(q)) continue;
+                        AddProp(SD + "trashCan01.prefab", new Vector3(q.x, H(q), q.y), Yaw(n) + 180f + (Hash01(q) - 0.5f) * 20f);
+                        bins++;
+                    }
+                }
+            }
+            foreach (var kv in builders) kv.Value.Build(kv.Key.name, kv.Key, false);
+            Debug.Log($"[DNWM] yards: {fences} fence panels, {shrubs} shrubs, {bins} bins around {houses.Count} houses");
+        }
+
+        static float SegDist(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+            return (p - (a + ab * t)).magnitude;
+        }
+
+        static void StreetFurniture(System.Func<Vector2, string, Transform> chunkOf)
+        {
+            if (!File.Exists(StreetData)) { Debug.LogWarning("[DNWM] no street furniture data " + StreetData); return; }
+            var builders = new Dictionary<Transform, MB>();
+            MB Get(Vector2 p) { var t = chunkOf(p, "Wires"); if (!builders.TryGetValue(t, out var mb)) builders[t] = mb = new MB(); return mb; }
+            var wire = Mats.Plain("Wire", new Color(0.05f, 0.05f, 0.05f), 0.3f, 0f);
+            var poles = new List<(Vector2 p, Vector2 dir)>();
+            var lines = new List<List<Vector2>>();
+            int hydrants = 0, stops = 0;
+            Vector2 V(string t) { var a = t.Split(','); return new Vector2(float.Parse(a[0], CultureInfo.InvariantCulture), float.Parse(a[1], CultureInfo.InvariantCulture)); }
+            foreach (var line in File.ReadLines(StreetData))
+            {
+                var f = line.Split('|');
+                if (f.Length < 4) continue;
+                if (f[0] == "L" && (f[1] == "power_line" || f[1] == "power_minor_line"))
+                {
+                    var pts = f[3].Split(';').Select(V).ToList();
+                    if (pts.Any(q => Region.Contains(q))) lines.Add(pts);
+                }
+                else if (f[0] == "P")
+                {
+                    var q = V(f[3]);
+                    if (!Region.Contains(q)) continue;
+                    if (f[1] == "hydrant")
+                    {
+                        // hydrants stand at the back of the curb
+                        float d = NearestRoad(q, out var at);
+                        var dir = d > 0.01f ? (q - at) / d : Vector2.up;
+                        AddProp(SD + "fireHydrant.prefab", new Vector3(q.x, H(q) + 0.12f, q.y), Yaw(-dir), null, 1.1f);
+                        hydrants++;
+                    }
+                    else if (f[1] == "power_pole") poles.Add((q, Vector2.zero));
+                }
+            }
+            // every vertex of a power line is a pole; orient poles across their line
+            foreach (var l in lines)
+                for (int i = 0; i < l.Count; i++)
+                {
+                    var d = (l[Mathf.Min(i + 1, l.Count - 1)] - l[Mathf.Max(i - 1, 0)]).normalized;
+                    int near = poles.FindIndex(o => (o.p - l[i]).sqrMagnitude < 9f);
+                    if (near >= 0) poles[near] = (poles[near].p, d); else poles.Add((l[i], d));
+                }
+            const float poleScale = 1.5f, armY = 6.0f * poleScale - 0.15f;
+            var placed = new Dictionary<Vector2Int, Vector3>();
+            foreach (var (p, d0) in poles)
+            {
+                if (!Region.Contains(p) || TerrainBuilder.Cover(p.x, p.y) == 8) continue;
+                var d = d0;
+                if (d == Vector2.zero) { NearestRoad(p, out var at); var to = at - p; d = to.sqrMagnitude > 0.01f ? new Vector2(-to.y, to.x).normalized : Vector2.up; }
+                AddProp(SD + "power_pole02_B.prefab", new Vector3(p.x, H(p) - 0.2f, p.y), Yaw(d), null, poleScale);
+            }
+            // three conductors per span, sagging 1.5 % of the span
+            int spans = 0;
+            foreach (var l in lines)
+                for (int i = 0; i + 1 < l.Count; i++)
+                {
+                    var a = l[i]; var b = l[i + 1];
+                    float len = (b - a).magnitude;
+                    if (len < 5f || len > 90f || !Region.Contains(a)) continue;
+                    var d = (b - a) / len; var right = new Vector2(d.y, -d.x);
+                    float ya = H(a) - 0.2f + armY, yb = H(b) - 0.2f + armY;
+                    var mb = Get((a + b) / 2);
+                    foreach (float off in new[] { 0.35f, 1.3f, 2.25f })
+                    {
+                        Vector3 W(float t)
+                        {
+                            var q = Vector2.Lerp(a, b, t) + right * off;
+                            return new Vector3(q.x, Mathf.Lerp(ya, yb, t) - 4f * 0.015f * len * t * (1 - t), q.y);
+                        }
+                        const int segs = 8;
+                        for (int k = 0; k < segs; k++) mb.Tube(wire, W(k / (float)segs), W((k + 1) / (float)segs), 0.014f, 4);
+                    }
+                    spans++;
+                }
+            foreach (var kv in builders) kv.Value.Build(kv.Key.name, kv.Key, false);
+            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs");
+        }
+
         // ------------------------------------------------------------------ merge
 
         static void Combine(Transform layer, string name)
@@ -1603,16 +1814,55 @@ namespace DNWM.EditorTools
             return best;
         }
 
+        // first instance whose template mesh name contains the text (shots of props after a build)
+        static Vector3 FindInstance(string contains, Vector2 near)
+        {
+            var ib = Object.FindFirstObjectByType<DNWM.InstancedBuildings>();
+            Vector3 best = At(near.x, near.y); float bd = float.MaxValue;
+            if (ib == null) return best;
+            for (int i = 0; i < ib.Count; i++)
+            {
+                ib.Read(i, out int t, out _, out var p, out _, out _);
+                if (t >= ib.templates.Length || ib.templates[t].mesh == null || !ib.templates[t].mesh.name.Contains(contains)) continue;
+                float d = (new Vector2(p.x, p.z) - near).sqrMagnitude;
+                if (d < bd) { bd = d; best = p; }
+            }
+            return best;
+        }
+
+        // re-shoot an existing build: -executeMethod DNWM.EditorTools.TacomaCity.BatchShots
+        public static void BatchShots()
+        {
+            EditorSceneManager.OpenScene(TerrainBuilder.ScenePath, OpenSceneMode.Single);
+            var shrub = FindInstance("Shrub", new Vector2(560, 80));
+            var bin = FindInstance("trashCan01", new Vector2(560, 80));
+            var pole = FindInstance("power_pole", new Vector2(560, 80));
+            Debug.Log($"[DNWM] shrub {shrub} bin {bin} pole {pole}");
+            Shots.Capture("city", new[]
+            {
+                ("c13_yard", bin, 210f, 40f, 32f, 40f),
+                ("c14_bins", bin, 210f, 35f, 10f, 35f),
+                ("c15_pole", pole + Vector3.up * 5f, 135f, 12f, 30f, 45f),
+                ("c07_houses_close", At(820, -250), 200f, 38f, 45f, 35f),
+            });
+            EditorApplication.Exit(0);
+        }
+
         public static void BatchBuild()
         {
             try
             {
                 Build();
                 var car = NearestCar(new Vector2(350, 300));
-                Debug.Log($"[DNWM] close-up car at {car}");
+                var bin = FindInstance("trashCan01", new Vector2(560, 80));
+                var pole = FindInstance("power_pole", new Vector2(560, 80));
+                Debug.Log($"[DNWM] close-up car at {car}, bin {bin}, pole {pole}");
                 Shots.Capture("city", new[]
                 {
                     ("c11_car_close", car + Vector3.up * 0.6f, 35f, 28f, 9f, 35f),
+                    ("c13_yard", bin, 210f, 40f, 32f, 40f),
+                    ("c14_bins", bin, 210f, 35f, 10f, 35f),
+                    ("c15_pole", pole + Vector3.up * 5f, 135f, 12f, 30f, 45f),
                     ("c12_car_iso", car, 45f, 45f, 30f, 30f),
                     ("c01_s38th_strip", At(600, 30), 45f, 45f, 110f, 30f),
                     ("c02_s38th_close", At(590, 20), 135f, 38f, 35f, 35f),

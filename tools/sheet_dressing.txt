@@ -1,0 +1,27 @@
+Assets/SurrounDead - Free Sample/Prefabs/fireHydrant.prefab
+Assets/SurrounDead - Free Sample/Prefabs/power_pole02_10m.prefab
+Assets/SurrounDead - Free Sample/Prefabs/power_pole02_B.prefab
+Assets/SurrounDead - Free Sample/Prefabs/trashCan01.prefab
+Assets/SurrounDead - Free Sample/Prefabs/trash_bag.prefab
+Assets/SurrounDead - Free Sample/Prefabs/fence_wood_B.prefab
+Assets/SurrounDead - Free Sample/Prefabs/hose01.prefab
+Assets/Old Sign Roads/Prefabs/road_sign_stop_1.prefab
+Assets/Old Sign Roads/Prefabs/road_sign_stop_2.prefab
+Assets/Old Sign Roads/Prefabs/road_sign_stop_3.prefab
+Assets/Old Sign Roads/Prefabs/road_sign_bus_stop.prefab
+Assets/Fence pack/Prefabs/fence_a_straight_long.prefab
+Assets/Fence pack/Prefabs/fence_b_straight.prefab
+Assets/Fence pack/Prefabs/fence_c_straight_long.prefab
+Assets/Fence pack/Prefabs/fence_d.prefab
+Assets/Fence pack/Prefabs/Fence_f_straight.prefab
+Assets/Fence pack/Prefabs/fence_g_straight1.prefab
+Assets/EmaceArt/Fences 2026/Prefabs/Fence/Plank/PRE/EA03_Fence_Plank_01a_PRE.prefab
+Assets/EmaceArt/Fences 2026/Prefabs/Fence/Beam/PRE/EA03_Fence_Beam_01a_PRE.prefab
+Assets/Aletheia/Prefabs/round_bush.prefab
+Assets/Aletheia/Prefabs/dense_bush.prefab
+Assets/Aletheia/Prefabs/flowering_bush.prefab
+Assets/Aletheia/Prefabs/rose_bush.prefab
+Assets/NatureStarterKit2/Nature/bush01.prefab
+Assets/NatureStarterKit2/Nature/bush03.prefab
+Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab
+Assets/FreeIndustrialModels/GarbageCart/Prefabs/GarbageCart.prefab

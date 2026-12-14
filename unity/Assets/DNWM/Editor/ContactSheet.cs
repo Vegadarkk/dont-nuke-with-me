@@ -19,7 +19,9 @@ namespace DNWM.EditorTools
         public static void Batch()
         {
             var tools = Path.GetFullPath(Path.Combine(Application.dataPath, "../../tools"));
+            var only = System.Environment.GetEnvironmentVariable("DNWM_SHEET"); // optional: render one sheet
             foreach (var f in Directory.GetFiles(tools, "sheet_*.txt"))
+                if (string.IsNullOrEmpty(only) || Path.GetFileNameWithoutExtension(f) == "sheet_" + only)
                 Render(Path.GetFileNameWithoutExtension(f).Substring(6), File.ReadAllLines(f).Where(l => l.Trim().Length > 0).ToList());
             EditorApplication.Exit(0);
         }
@@ -47,7 +49,8 @@ namespace DNWM.EditorTools
             var sheet = new Texture2D(Cols * Cell, Mathf.Max(1, rows) * Cell, TextureFormat.RGB24, false);
             for (int i = 0; i < paths.Count; i++)
             {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);
+                // "ph:<id>" = a Poly Haven model, turned into a URP prefab first
+                var prefab = paths[i].StartsWith("ph:") ? Props.Prefab(paths[i].Substring(3)) : AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);
                 if (prefab == null) continue;
                 var go = (GameObject)Object.Instantiate(prefab);
                 var rs = go.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
