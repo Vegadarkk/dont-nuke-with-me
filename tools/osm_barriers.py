@@ -1,6 +1,7 @@
 """Extract street furniture lines and points for the Tacoma play area (same local frame as osm_extract.py).
 
 Lines : barrier=fence|hedge|wall|retaining_wall|guard_rail (with fence_type, material), power=line|minor_line.
+Areas : amenity=parking (closed ways, surface parking only) as A|parking|parking=*|ring.
 Points: power=pole|tower, emergency=fire_hydrant, amenity=waste_basket|bench|post_box, highway=street_lamp|stop.
 Usage: python osm_barriers.py <washington.osm.pbf> <out.txt>
 Output lines: L|kind|subtype|x,z;x,z;...   P|kind|subtype|x,z
@@ -41,6 +42,15 @@ class H(osmium.SimpleHandler):
     def way(self, w):
         t = w.tags
         b, p = t.get("barrier"), t.get("power")
+        if t.get("amenity") == "parking" and w.is_closed() and t.get("parking", "surface") in ("surface", "lane"):
+            try:
+                pts = [(nd.lon, nd.lat) for nd in w.nodes]
+            except osmium.InvalidLocationError:
+                return
+            if any(inside(*q) for q in pts):
+                self.f.write(f"A|parking|{t.get('parking', '')}|" + ";".join("%s,%s" % xy(*q) for q in pts) + "\n")
+                self.n["A"] = self.n.get("A", 0) + 1
+            return
         if b in LINE:
             kind, sub = b, t.get("fence_type") or t.get("material") or ""
         elif p in ("line", "minor_line"):

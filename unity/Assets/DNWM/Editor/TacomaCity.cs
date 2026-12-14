@@ -455,7 +455,8 @@ namespace DNWM.EditorTools
         // them, a clear-coated paint (Complex Lit) in the common colours of US cars, PBR trim and tinted glass.
 
         const string RMDir = "Assets/RealisticMobileCars - Pro3DModels/RMCar26/";
-        static readonly string[] SedanModels = { RMDir + "Prefabs/RMCar26.prefab", RMDir + "Prefabs/RMCar26_B.prefab", RMDir + "Prefabs/RMCar26_C.prefab", RMDir + "Prefabs/RMCar26_D.prefab" };
+        // only the stock body: variants B-D carry racing bumpers and spoilers
+        static readonly string[] SedanModels = { RMDir + "Prefabs/RMCar26.prefab" };
         static readonly string[] PickupModels =
         {
             "Assets/Pickup/Prefabs/PickUp_Mate.prefab", "Assets/Pickup/Prefabs/PickUp_Metallic.prefab",
@@ -1282,15 +1283,15 @@ namespace DNWM.EditorTools
             foreach (var t in Triangulate(ring))
                 mb.Tri(roofMat, new Vector3(ring[t.a].x, roofY, ring[t.a].y), new Vector3(ring[t.c].x, roofY, ring[t.c].y), new Vector3(ring[t.b].x, roofY, ring[t.b].y));
             // rooftop units
-            int units = Mathf.Min(8, (int)(area / 450f));
-            var metal = Mats.Plain("Rooftop_Unit", new Color(0.62f, 0.63f, 0.62f), 0.35f, 0.4f);
+            // rooftop condensers (scaled-up Poly Haven units) and a roof hatch
+            int units = area < 120f ? 0 : Mathf.Clamp((int)(area / 260f), 1, 10);
             var bounds = BoundsOf(ring);
             for (int k = 0, tries = 0; k < units && tries < 40; tries++)
             {
                 var p = new Vector2(Mathf.Lerp(bounds.xMin, bounds.xMax, (float)rnd.NextDouble()), Mathf.Lerp(bounds.yMin, bounds.yMax, (float)rnd.NextDouble()));
                 if (!Inside(ring, p) || DistToRing(ring, p) < 3f) continue;
-                float sx = 1.5f + (float)rnd.NextDouble() * 2.5f, sz = 1.2f + (float)rnd.NextDouble() * 2f, sy = 1f + (float)rnd.NextDouble();
-                mb.Box(metal, new Vector3(p.x, roofY + sy / 2, p.y), new Vector3(sx, sy, sz), (float)rnd.NextDouble() * 90f, MB.F.NoBottom);
+                AddProp(PH + "exterior_aircon_unit.prefab", new Vector3(p.x, roofY, p.y), Mathf.Round((float)rnd.NextDouble() * 4f) * 90f, null,
+                    1.6f + (float)rnd.NextDouble() * 0.9f);
                 k++;
             }
             var c2 = Centroid(ring);
@@ -1576,6 +1577,7 @@ namespace DNWM.EditorTools
         static readonly List<(Vector2 c, Vector2 n, float W, float D, float y, float doorX)> houses = new List<(Vector2, Vector2, float, float, float, float)>();
         const string StreetData = "C:/AI/datasets/osm/tacoma_street.txt";
         const string SD = "Assets/SurrounDead - Free Sample/Prefabs/";
+        const string PH = "Assets/DNWM/Generated/Props/";
         const string ShrubPrefab = "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab";
 
         static bool OnRoad(Vector2 p, float clear) => NearestRoad(p, out _) < clear;
@@ -1654,7 +1656,8 @@ namespace DNWM.EditorTools
                 float hw = hs.W / 2, hd = hs.D / 2;
                 // front walk: a concrete path from the porch steps straight out to the sidewalk
                 {
-                    var start = hs.c + s * hs.doorX + n * (hd + 2.6f);
+                    // the house's local x axis is -s (yaw faces -n), so the door sits at -s * doorX
+                    var start = hs.c - s * hs.doorX + n * (hd + 2.6f);
                     float end = -1f;
                     for (float t = 0.5f; t < 25f; t += 0.4f)
                     {
@@ -1666,12 +1669,12 @@ namespace DNWM.EditorTools
                     if (end > 0)
                     {
                         var mb = Get(start + n * end / 2);
-                        int k = Mathf.Max(1, Mathf.CeilToInt(end / 1f));
+                        int k = Mathf.Max(1, Mathf.CeilToInt(end / 0.5f));
                         for (int i = 0; i < k; i++)
                         {
                             var p0 = start + n * (end * i / k); var p1 = start + n * (end * (i + 1) / k);
                             var l0 = p0 - s * 0.55f; var r0 = p0 + s * 0.55f; var l1 = p1 - s * 0.55f; var r1 = p1 + s * 0.55f;
-                            float y0 = Mathf.Max(H(l0), H(r0)) + 0.05f, y1 = Mathf.Max(H(l1), H(r1)) + 0.05f;
+                            float y0 = Mathf.Max(H(p0), Mathf.Max(H(l0), H(r0))) + 0.1f, y1 = Mathf.Max(H(p1), Mathf.Max(H(l1), H(r1))) + 0.1f;
                             mb.Quad(walkMat, new Vector3(l0.x, y0, l0.y), new Vector3(l1.x, y1, l1.y), new Vector3(r1.x, y1, r1.y), new Vector3(r0.x, y0, r0.y));
                             // edges down into the lawn
                             mb.QuadFacing(walkMat, new Vector3(l0.x, y0 - 0.15f, l0.y), new Vector3(l0.x, y0, l0.y), new Vector3(l1.x, y1, l1.y), new Vector3(l1.x, y1 - 0.15f, l1.y), new Vector3(-s.x, 0, -s.y));
@@ -1696,11 +1699,24 @@ namespace DNWM.EditorTools
                 // foundation shrubs under the front windows, leaving the door path free
                 for (float x = -hw + 1f; x <= hw - 1f; x += 1.7f)
                 {
-                    if (Mathf.Abs(x - hs.doorX) < 1.3f) continue;
+                    if (Mathf.Abs(x + hs.doorX) < 1.3f) continue;
                     var q = hs.c + s * x + n * (hd + 0.95f);
                     if (Hash01(q) < 0.25f || !Clear(q)) continue;
                     AddProp(ShrubPrefab, new Vector3(q.x, H(q) - 0.05f, q.y), Hash01(q * 1.9f) * 360f, null, 0.36f + Hash01(q * 4.1f) * 0.18f);
                     shrubs++;
+                }
+                // a condenser on a pad against the back wall, garden furniture in some back yards
+                if (Hash01(hs.c * 7.7f) < 0.5f)
+                {
+                    var q = hs.c + s * (Hash01(hs.c * 8.3f) - 0.5f) * hs.W * 0.7f - n * (hd + 0.6f);
+                    if (Clear(q)) AddProp(PH + "exterior_aircon_unit.prefab", new Vector3(q.x, H(q), q.y), Yaw(-n));
+                }
+                if (r < 0.7f)
+                {
+                    float pick = Hash01(hs.c * 9.1f);
+                    var q = hs.c + s * (Hash01(hs.c * 9.9f) - 0.5f) * hs.W - n * (hd + 4f + Hash01(hs.c * 10.3f) * 2.5f);
+                    string item = pick < 0.25f ? "wooden_picnic_table" : pick < 0.4f ? "outdoor_table_chair_set_01" : pick < 0.47f ? "old_tyre" : pick < 0.53f ? "propane_tank" : null;
+                    if (item != null && Clear(q)) AddProp(PH + item + ".prefab", new Vector3(q.x, H(q), q.y), Hash01(q) * 360f);
                 }
                 // wheelie bins by the side of the house, near the front corner
                 if (r > 0.35f)
@@ -1719,6 +1735,67 @@ namespace DNWM.EditorTools
             Debug.Log($"[DNWM] yards: {frontWalks} front walks, {fences} fence panels, {shrubs} shrubs, {bins} bins around {houses.Count} houses");
         }
 
+        // a surface parking lot: painted stalls in back-to-back rows along its longest side, about half of them taken
+        static int ParkingLot(List<Vector2> ring, System.Func<Vector2, string, Transform> chunkOf)
+        {
+            int longest = 0; float best = 0;
+            for (int i = 0; i < ring.Count; i++)
+            {
+                float l = (ring[(i + 1) % ring.Count] - ring[i]).sqrMagnitude;
+                if (l > best) { best = l; longest = i; }
+            }
+            var d = (ring[(longest + 1) % ring.Count] - ring[longest]).normalized;
+            var e = new Vector2(-d.y, d.x);
+            float d0 = float.MaxValue, d1 = float.MinValue, e0 = float.MaxValue, e1 = float.MinValue;
+            foreach (var q in ring) { float u = Vector2.Dot(q, d), v = Vector2.Dot(q, e); d0 = Mathf.Min(d0, u); d1 = Mathf.Max(d1, u); e0 = Mathf.Min(e0, v); e1 = Mathf.Max(e1, v); }
+            if (d1 - d0 < 8f || e1 - e0 < 6f) return 0;
+            var paint = Mats.RoadPaintWhite;
+            const float stallW = 2.7f, stallL = 5.4f, aisle = 7f;
+            int cars = 0;
+            bool Ok(Vector2 q) => Inside(ring, q) && DistToRing(ring, q) > 0.25f && TerrainBuilder.Cover(q.x, q.y) != 8;
+            Vector2 W(float u, float v) => d * u + e * v;
+            for (float o = e0 + 0.4f; o + stallL <= e1 - 0.3f; o += stallL * 2 + aisle)
+                foreach (var (r0, nose) in new[] { (o, -1f), (o + stallL + aisle, 1f) })
+                {
+                    if (r0 + stallL > e1 - 0.3f) continue;
+                    for (float u = d0 + 0.8f; u + stallW <= d1 - 0.8f; u += stallW)
+                    {
+                        Vector2 A = W(u, r0), B = W(u + stallW, r0), C = W(u + stallW, r0 + stallL), D = W(u, r0 + stallL);
+                        if (!Ok(A) || !Ok(B) || !Ok(C) || !Ok(D)) continue;
+                        var mb = ParkingMB(chunkOf, (A + C) / 2);
+                        foreach (float lu in new[] { u, u + stallW })
+                        {
+                            Vector2 p0 = W(lu - 0.05f, r0 + (nose < 0 ? 0f : 0.6f)), p1 = W(lu + 0.05f, r0 + stallL - (nose < 0 ? 0.6f : 0f));
+                            Vector2 a0 = W(lu - 0.05f, r0 + (nose < 0 ? 0f : 0.6f)), a1 = W(lu - 0.05f, r0 + stallL - (nose < 0 ? 0.6f : 0f));
+                            Vector2 b0 = W(lu + 0.05f, r0 + (nose < 0 ? 0f : 0.6f)), b1 = W(lu + 0.05f, r0 + stallL - (nose < 0 ? 0.6f : 0f));
+                            float y0 = Mathf.Max(H(a0), H(b0)) + 0.04f, y1 = Mathf.Max(H(a1), H(b1)) + 0.04f;
+                            mb.QuadFacing(paint, new Vector3(a0.x, y0, a0.y), new Vector3(a1.x, y1, a1.y), new Vector3(b1.x, y1, b1.y), new Vector3(b0.x, y0, b0.y), Vector3.up);
+                        }
+                        var c = (A + C) / 2;
+                        float h = Hash01(c * 1.31f);
+                        if (h < 0.5f)
+                        {
+                            var face = e * nose;
+                            float hm = Hash01(c * 3.1f);
+                            var pos = new Vector3(c.x, H(c), c.y);
+                            float yaw = Yaw(face) + (Hash01(c * 5.3f) - 0.5f) * 6f;
+                            if (hm < 0.78f) AddProp(SedanModels[(int)(hm / 0.78f * SedanModels.Length) % SedanModels.Length], pos, yaw, PickPaint(Hash01(c * 7.7f)));
+                            else AddProp(PickupModels[(int)((hm - 0.78f) / 0.22f * PickupModels.Length) % PickupModels.Length], pos, yaw);
+                            cars++;
+                        }
+                    }
+                }
+            return cars;
+        }
+
+        static readonly Dictionary<Transform, MB> parkingBuilders = new Dictionary<Transform, MB>();
+        static MB ParkingMB(System.Func<Vector2, string, Transform> chunkOf, Vector2 p)
+        {
+            var t = chunkOf(p, "Parking");
+            if (!parkingBuilders.TryGetValue(t, out var mb)) parkingBuilders[t] = mb = new MB();
+            return mb;
+        }
+
         static float SegDist(Vector2 p, Vector2 a, Vector2 b)
         {
             var ab = b - a;
@@ -1734,13 +1811,19 @@ namespace DNWM.EditorTools
             var wire = Mats.Plain("Wire", new Color(0.05f, 0.05f, 0.05f), 0.3f, 0f);
             var poles = new List<(Vector2 p, Vector2 dir)>();
             var lines = new List<List<Vector2>>();
-            int hydrants = 0, stops = 0;
+            int hydrants = 0, stops = 0, lots = 0;
             Vector2 V(string t) { var a = t.Split(','); return new Vector2(float.Parse(a[0], CultureInfo.InvariantCulture), float.Parse(a[1], CultureInfo.InvariantCulture)); }
             foreach (var line in File.ReadLines(StreetData))
             {
                 var f = line.Split('|');
                 if (f.Length < 4) continue;
-                if (f[0] == "L" && (f[1] == "power_line" || f[1] == "power_minor_line"))
+                if (f[0] == "A" && f[1] == "parking")
+                {
+                    var ring = f[3].Split(';').Select(V).ToList();
+                    if (ring.Count > 3 && (ring[0] - ring[ring.Count - 1]).sqrMagnitude < 0.01f) ring.RemoveAt(ring.Count - 1);
+                    if (ring.Count >= 3 && Region.Contains(ring[0])) lots += ParkingLot(ring, chunkOf);
+                }
+                else if (f[0] == "L" && (f[1] == "power_line" || f[1] == "power_minor_line"))
                 {
                     var pts = f[3].Split(';').Select(V).ToList();
                     if (pts.Any(q => Region.Contains(q))) lines.Add(pts);
@@ -1801,7 +1884,9 @@ namespace DNWM.EditorTools
                     spans++;
                 }
             foreach (var kv in builders) kv.Value.Build(kv.Key.name, kv.Key, false);
-            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs");
+            foreach (var kv in parkingBuilders) kv.Value.Build(kv.Key.name, kv.Key, false);
+            parkingBuilders.Clear();
+            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs, {lots} parked cars in lots");
         }
 
         // ------------------------------------------------------------------ merge
