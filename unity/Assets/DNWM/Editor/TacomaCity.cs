@@ -1295,6 +1295,29 @@ namespace DNWM.EditorTools
                 k++;
             }
             var c2 = Centroid(ring);
+            // towers: a mechanical penthouse in the middle of the roof, with louvres and a mast
+            if (height > 22f)
+            {
+                float side = Mathf.Clamp(Mathf.Min(bounds.width, bounds.height) * 0.32f, 4f, 16f);
+                float pyaw = (float)rnd.NextDouble() < 0.5f ? 0f : 0f;
+                bool fits = true;
+                foreach (var o in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) })
+                {
+                    var q = c2 + o * (side / 2 + 1f);
+                    if (!Inside(ring, q)) { fits = false; break; }
+                }
+                if (fits)
+                {
+                    float ph = 3.6f + (float)rnd.NextDouble() * 1.5f;
+                    var pmat = Mats.PBR("concrete_wall_008", 3f, new Color(0.78f, 0.78f, 0.75f), 0.3f);
+                    mb.Box(pmat, new Vector3(c2.x, roofY + ph / 2, c2.y), new Vector3(side, ph, side * 0.8f), pyaw, MB.F.NoBottom);
+                    var louvre = Mats.Plain("Louvre", new Color(0.45f, 0.46f, 0.47f), 0.4f, 0.5f);
+                    for (float ly = roofY + 0.6f; ly < roofY + ph - 0.6f; ly += 0.18f)
+                        mb.Box(louvre, new Vector3(c2.x, ly, c2.y), new Vector3(side + 0.12f, 0.05f, side * 0.5f), pyaw, MB.F.All);
+                    var steel = Mats.Plain("Steel_Brushed", new Color(0.7f, 0.7f, 0.72f), 0.7f, 0.9f);
+                    mb.Cylinder(steel, new Vector3(c2.x + side * 0.3f, roofY + ph, c2.y), 0.08f, 6f + (float)rnd.NextDouble() * 6f, 6);
+                }
+            }
             mb.Build(string.IsNullOrEmpty(b.Name) ? "Building" : b.Name, chunkOf(c2, "Buildings"));
             return true;
         }
@@ -1772,6 +1795,7 @@ namespace DNWM.EditorTools
                             mb.QuadFacing(paint, new Vector3(a0.x, y0, a0.y), new Vector3(a1.x, y1, a1.y), new Vector3(b1.x, y1, b1.y), new Vector3(b0.x, y0, b0.y), Vector3.up);
                         }
                         var c = (A + C) / 2;
+                        MarkStall(c);
                         float h = Hash01(c * 1.31f);
                         if (h < 0.5f)
                         {
@@ -1785,6 +1809,76 @@ namespace DNWM.EditorTools
                         }
                     }
                 }
+            return cars;
+        }
+
+        // stalls already laid out, on a 10 m grid, so aisle parking does not double the OSM lots
+        static readonly Dictionary<Vector2Int, List<Vector2>> stalls = new Dictionary<Vector2Int, List<Vector2>>();
+        static Vector2Int Cell10(Vector2 p) => new Vector2Int(Mathf.FloorToInt(p.x / 10f), Mathf.FloorToInt(p.y / 10f));
+        static void MarkStall(Vector2 c)
+        {
+            var k = Cell10(c);
+            if (!stalls.TryGetValue(k, out var l)) stalls[k] = l = new List<Vector2>();
+            l.Add(c);
+        }
+        static bool NearStall(Vector2 c, float r)
+        {
+            var k = Cell10(c);
+            for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (stalls.TryGetValue(new Vector2Int(k.x + dx, k.y + dz), out var l))
+                    foreach (var q in l) if ((q - c).sqrMagnitude < r * r) return true;
+            return false;
+        }
+
+        // service roads crossing paved ground are parking aisles: perpendicular stalls on both sides where the
+        // land cover is asphalt (lots OSM maps only as multipolygons or not at all)
+        static int AisleParking(System.Func<Vector2, string, Transform> chunkOf)
+        {
+            var paint = Mats.RoadPaintWhite;
+            const float stallW = 2.7f, stallL = 5.2f;
+            int cars = 0;
+            bool Paved(Vector2 q) => TerrainBuilder.Cover(q.x, q.y) == 5;
+            foreach (var w in ways)
+            {
+                if (w.Kind != "service" || w.Bridge || w.Tunnel || !Region.Contains(w.Pts[0])) continue;
+                float hw = Mathf.Max(3f, w.Width / 2);
+                for (int i = 0; i + 1 < w.Pts.Count; i++)
+                {
+                    var a = w.Pts[i]; var b = w.Pts[i + 1];
+                    float len = (b - a).magnitude;
+                    if (len < stallW * 2) continue;
+                    var d = (b - a) / len; var n = new Vector2(-d.y, d.x);
+                    for (float t = stallW; t + stallW <= len - stallW * 0.5f; t += stallW)
+                        foreach (float side in new[] { -1f, 1f })
+                        {
+                            var p = a + d * (t + stallW / 2);
+                            var c = p + n * side * (hw + stallL / 2);
+                            var tip = p + n * side * (hw + stallL);
+                            if (!Paved(c) || !Paved(tip) || !Paved(p + n * side * hw)) continue;
+                            if (NearestRoad(c, out _) < 10f || NearStall(c, 2.2f)) continue;
+                            if (TerrainBuilder.Cover(c.x - d.x * 1.4f, c.y - d.y * 1.4f) == 8 || TerrainBuilder.Cover(c.x + d.x * 1.4f, c.y + d.y * 1.4f) == 8) continue;
+                            MarkStall(c);
+                            var mb = ParkingMB(chunkOf, c);
+                            foreach (float lu in new[] { -stallW / 2, stallW / 2 })
+                            {
+                                Vector2 a0 = c + d * (lu - 0.05f) - n * side * (stallL / 2 - 0.5f), a1 = c + d * (lu - 0.05f) + n * side * stallL / 2;
+                                Vector2 b0 = c + d * (lu + 0.05f) - n * side * (stallL / 2 - 0.5f), b1 = c + d * (lu + 0.05f) + n * side * stallL / 2;
+                                float y0 = Mathf.Max(H(a0), H(b0)) + 0.04f, y1 = Mathf.Max(H(a1), H(b1)) + 0.04f;
+                                mb.QuadFacing(paint, new Vector3(a0.x, y0, a0.y), new Vector3(a1.x, y1, a1.y), new Vector3(b1.x, y1, b1.y), new Vector3(b0.x, y0, b0.y), Vector3.up);
+                            }
+                            if (Hash01(c * 1.31f) < 0.45f)
+                            {
+                                float hm = Hash01(c * 3.1f);
+                                var pos = new Vector3(c.x, H(c), c.y);
+                                float yaw = Yaw(n * side) + (Hash01(c * 5.3f) - 0.5f) * 6f;
+                                if (hm < 0.78f) AddProp(SedanModels[(int)(hm / 0.78f * SedanModels.Length) % SedanModels.Length], pos, yaw, PickPaint(Hash01(c * 7.7f)));
+                                else AddProp(PickupModels[(int)((hm - 0.78f) / 0.22f * PickupModels.Length) % PickupModels.Length], pos, yaw);
+                                cars++;
+                            }
+                        }
+                }
+            }
             return cars;
         }
 
@@ -1884,9 +1978,11 @@ namespace DNWM.EditorTools
                     spans++;
                 }
             foreach (var kv in builders) kv.Value.Build(kv.Key.name, kv.Key, false);
+            int aisleCars = AisleParking(chunkOf);
             foreach (var kv in parkingBuilders) kv.Value.Build(kv.Key.name, kv.Key, false);
+            stalls.Clear();
             parkingBuilders.Clear();
-            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs, {lots} parked cars in lots");
+            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs, {lots} parked cars in lots, {aisleCars} along parking aisles");
         }
 
         // ------------------------------------------------------------------ merge
@@ -2013,6 +2109,7 @@ namespace DNWM.EditorTools
                     ("c03_crossing", At(470, 40), 45f, 40f, 45f, 35f),
                     ("c04_district", At(650, 100), 30f, 50f, 1200f, 35f),
                     ("c09_downtown", At(1100, 3300), 60f, 42f, 350f, 35f),
+                    ("c18_downtown_close", At(1100, 3300), 60f, 30f, 140f, 40f),
                     ("c10_city_wide", At(800, 1800), 30f, 50f, 2400f, 35f),
                     ("c08_i5_bridges", At(900, 600), 300f, 35f, 300f, 35f),
                     ("c05_houses", At(350, 300), 45f, 45f, 90f, 30f),
