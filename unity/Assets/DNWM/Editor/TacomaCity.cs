@@ -1164,6 +1164,11 @@ namespace DNWM.EditorTools
         static readonly (string set, int floors)[] BrickFacades = { ("acg_facade018a", 6), ("acg_facade020a", 6) };
         static readonly (string set, int floors)[] ModernFacades = { ("acg_facade019a", 6), ("acg_facade024a", 12), ("acg_facade006", 8), ("acg_facade022a", 16) };
 
+        static readonly Color[] FacadeTints =
+        {
+            Color.white, new Color(0.96f, 0.92f, 0.86f), new Color(0.88f, 0.92f, 0.96f), new Color(0.84f, 0.82f, 0.8f), new Color(1f, 0.95f, 0.9f)
+        };
+
         static bool Extrude(Bld b, float area, float fill, Random rnd, System.Func<Vector2, string, Transform> chunkOf)
         {
             string kind = b.Kind;
@@ -1210,7 +1215,9 @@ namespace DNWM.EditorTools
                 bool modern = height > 30f || (downtown && rnd.NextDouble() < 0.35) || (!downtown && !apartments && rnd.NextDouble() < 0.4);
                 var set = modern ? ModernFacades[rnd.Next(ModernFacades.Length)] : BrickFacades[rnd.Next(BrickFacades.Length)];
                 if (height < 25f && set.floors > 8) set = ModernFacades[0];
-                wall = Mats.PBR(set.set, 1f, Color.white, 0.35f);
+                // a few tints per facade set so neighbouring blocks of the same texture read as different buildings
+                var tint = FacadeTints[rnd.Next(FacadeTints.Length)];
+                wall = Mats.PBR(set.set, 1f, tint, 0.35f);
                 tileH = set.floors * floorH;
                 // the brick textures' repeat edge cuts through a window: start each wall just under a sill
                 // (sill at 6-7 % from the top of the image) so the lowest row is a whole window like the others
@@ -1238,6 +1245,7 @@ namespace DNWM.EditorTools
             var plinth = Mats.PBR("concrete_block_wall", 2.4f, new Color(0.92f, 0.92f, 0.9f), 0.3f); // grey CMU basement wall
             float top = g + height, roofY = top - 0.9f;
             var mb = new MB();
+            var crownMat = height > 30f ? Mats.Plain("Crown_Metal", new Color(0.32f, 0.33f, 0.35f), 0.55f, 0.6f) : Mats.Trim;
             float u = 0f;
             for (int i = 0; i < ring.Count; i++)
             {
@@ -1274,6 +1282,20 @@ namespace DNWM.EditorTools
                 }
                 // parapet inner face
                 mb.Quad(Mats.Curb, new Vector3(c.x, roofY, c.y), new Vector3(c.x, top, c.y), new Vector3(a.x, top, a.y), new Vector3(a.x, roofY, a.y));
+                // coping on the parapet, and a projecting crown band on taller buildings
+                {
+                    var dir2 = (c - a) / len; var outN = new Vector2(dir2.y, -dir2.x);
+                    if (Vector2.Dot(outN, (a + c) / 2 - Centroid(ring)) < 0) outN = -outN;
+                    float yawE = Mathf.Atan2(dir2.x, dir2.y) * Mathf.Rad2Deg;
+                    var mid = (a + c) / 2;
+                    var cope = mid + outN * 0.04f;
+                    mb.Box(crownMat, new Vector3(cope.x, top + 0.05f, cope.y), new Vector3(0.42f, 0.1f, len + 0.08f), yawE, MB.F.All);
+                    if (height > 14f && tileH > 0f)
+                    {
+                        var band = mid + outN * 0.18f;
+                        mb.Box(crownMat, new Vector3(band.x, top - 0.75f, band.y), new Vector3(0.36f, 0.9f, len + 0.3f), yawE, MB.F.All);
+                    }
+                }
                 u += len;
             }
             // flat gravel roof
