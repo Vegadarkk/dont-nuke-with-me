@@ -140,6 +140,26 @@ namespace DNWM.EditorTools
 
         static float H(Vector2 p) => TerrainBuilder.Elevation(p.x, p.y);
 
+        // nearest street sample (footways excluded) with its direction and half width
+        static float NearestStreet(Vector2 p, out Vector2 at, out Vector2 dir, out float halfW)
+        {
+            at = p; dir = Vector2.up; halfW = 0f;
+            float best = float.MaxValue;
+            var (cx, cz) = ((int)Mathf.Floor(p.x / 25f), (int)Mathf.Floor(p.y / 25f));
+            for (int dz = -2; dz <= 2; dz++)
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                if (!roadGrid.TryGetValue((cx + dx, cz + dz), out var l)) continue;
+                foreach (var r in l)
+                {
+                    if (r.halfW < 2.4f) continue;
+                    float d = (r.p - p).sqrMagnitude;
+                    if (d < best) { best = d; at = r.p; dir = r.dir; halfW = r.halfW; }
+                }
+            }
+            return Mathf.Sqrt(best);
+        }
+
         // ------------------------------------------------------------------ build
 
         [MenuItem("DNWM/Build Tacoma City (OSM)")]
@@ -177,7 +197,7 @@ namespace DNWM.EditorTools
             propMeshes.Clear();
             noGrass.Clear();
             houses.Clear();
-            walkEdge.Clear();
+            walkEdge.Clear(); signalNodes.Clear();
             try
             {
                 BuildWays(ChunkOf);
@@ -1780,6 +1800,68 @@ namespace DNWM.EditorTools
             Debug.Log($"[DNWM] yards: {frontWalks} front walks, {fences} fence panels, {shrubs} shrubs, {bins} bins around {houses.Count} houses");
         }
 
+        // US mast-arm traffic signals: for every street leaving the signalised junction, a galvanised pole on the
+        // right-hand corner of the approach with an arm over its lanes and three-lamp heads facing the traffic
+        static readonly List<Vector2> signalNodes = new List<Vector2>();
+        static int TrafficSignals(Vector2 node, System.Func<Vector2, MB> get)
+        {
+            var dirs = new List<(Vector2 d, float hw)>();
+            var (cx, cz) = ((int)Mathf.Floor(node.x / 25f), (int)Mathf.Floor(node.y / 25f));
+            for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (!roadGrid.TryGetValue((cx + dx, cz + dz), out var l)) continue;
+                foreach (var r in l)
+                {
+                    if (r.halfW < 2.4f) continue;
+                    var off = r.p - node;
+                    float dist = off.magnitude;
+                    if (dist < 5f || dist > 13f) continue;
+                    var d = off / dist;
+                    if (Mathf.Abs(Vector2.Dot(d, r.dir)) < 0.8f) continue; // a sample of the street that leaves here
+                    if (dirs.Any(o => Vector2.Dot(o.d, d) > 0.85f)) continue;
+                    dirs.Add((d, r.halfW));
+                }
+            }
+            if (dirs.Count < 2) return 0;
+            signalNodes.Add(node);
+            var mb = get(node);
+            var pole = Mats.Plain("Signal_Pole", new Color(0.55f, 0.56f, 0.55f), 0.45f, 0.7f);
+            var body = Mats.Plain("Signal_Body", new Color(0.55f, 0.45f, 0.08f), 0.4f, 0.2f);
+            var lens = Mats.Plain("Signal_Lens", new Color(0.04f, 0.04f, 0.04f), 0.9f, 0f);
+            var red = Mats.Emissive("Signal_Red", new Color(0.6f, 0.05f, 0.03f), new Color(1f, 0.08f, 0.04f), 3f);
+            int n = 0;
+            foreach (var (d, hw) in dirs)
+            {
+                float cross = dirs.Where(o => Mathf.Abs(Vector2.Dot(o.d, d)) < 0.6f).Select(o => o.hw).DefaultIfEmpty(hw).Max();
+                var right = new Vector2(-d.y, d.x); // right-hand side of traffic coming in along -d
+                var p = node + d * (cross + 2.5f) + right * (hw + 1.3f);
+                int cov = TerrainBuilder.Cover(p.x, p.y);
+                if (cov == 8 || cov == 255) continue;
+                float y = H(p), top = 6.6f;
+                mb.Cylinder(pole, new Vector3(p.x, y - 0.3f, p.y), 0.14f, top + 0.3f, 8);
+                float arm = Mathf.Clamp(hw * 1.5f + 1.3f, 5f, 12f);
+                var end = p - right * arm;
+                mb.Tube(pole, new Vector3(p.x, y + top - 0.25f, p.y), new Vector3(end.x, y + top - 0.05f, end.y), 0.08f, 6);
+                // heads over the lanes, lenses toward the oncoming traffic (+d)
+                float yaw = Yaw(d);
+                for (float t = 1.3f + 1.3f; t < arm - 0.2f; t += 3.4f)
+                {
+                    var h = p - right * t;
+                    var hc = new Vector3(h.x, y + top - 0.75f, h.y);
+                    mb.Box(body, hc, new Vector3(0.36f, 1.05f, 0.26f), yaw, MB.F.All);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var lc = hc + new Vector3(d.x, 0, d.y) * 0.14f + Vector3.up * (0.33f - k * 0.33f);
+                        mb.Box(k == 0 ? red : lens, lc, new Vector3(0.22f, 0.22f, 0.03f), yaw, MB.F.All);
+                        mb.Box(body, lc + new Vector3(d.x, 0, d.y) * 0.1f + Vector3.up * 0.1f, new Vector3(0.26f, 0.03f, 0.2f), yaw, MB.F.All); // visor
+                    }
+                    n++;
+                }
+            }
+            return n > 0 ? 1 : 0;
+        }
+
         // a surface parking lot: painted stalls in back-to-back rows along its longest side, about half of them taken
         static int ParkingLot(List<Vector2> ring, System.Func<Vector2, string, Transform> chunkOf)
         {
@@ -1927,7 +2009,7 @@ namespace DNWM.EditorTools
             var wire = Mats.Plain("Wire", new Color(0.05f, 0.05f, 0.05f), 0.3f, 0f);
             var poles = new List<(Vector2 p, Vector2 dir)>();
             var lines = new List<List<Vector2>>();
-            int hydrants = 0, stops = 0, lots = 0;
+            int hydrants = 0, stops = 0, lots = 0, signals = 0, furniture = 0;
             Vector2 V(string t) { var a = t.Split(','); return new Vector2(float.Parse(a[0], CultureInfo.InvariantCulture), float.Parse(a[1], CultureInfo.InvariantCulture)); }
             foreach (var line in File.ReadLines(StreetData))
             {
@@ -1957,6 +2039,26 @@ namespace DNWM.EditorTools
                         hydrants++;
                     }
                     else if (f[1] == "power_pole") poles.Add((q, Vector2.zero));
+                    else if (f[1] == "traffic_signals") signals += TrafficSignals(q, Get);
+                    else if (f[1] == "bus_stop" || f[1] == "bench")
+                    {
+                        // at the back of the sidewalk, facing the street
+                        if (NearestStreet(q, out var at, out var sdir, out float shw) > 25f) continue;
+                        var nrm = new Vector2(-sdir.y, sdir.x);
+                        if (Vector2.Dot(nrm, q - at) < 0) nrm = -nrm;
+                        var spot = at + nrm * (shw + (f[1] == "bench" ? 2.6f : 1.0f));
+                        int cov = TerrainBuilder.Cover(spot.x, spot.y);
+                        if (cov == 8 || cov == 255) continue;
+                        if (f[1] == "bus_stop")
+                        {
+                            AddProp("Assets/Old Sign Roads/Prefabs/road_sign_metal_pole.prefab", new Vector3(spot.x, H(spot), spot.y), 0f);
+                            AddProp("Assets/Old Sign Roads/Prefabs/road_sign_bus_stop.prefab", new Vector3(spot.x, H(spot) + 2.3f, spot.y), Yaw(sdir));
+                            var bench = at + nrm * (shw + 2.6f) + sdir * 2f;
+                            if (TerrainBuilder.Cover(bench.x, bench.y) != 8) AddProp(PH + "painted_wooden_bench.prefab", new Vector3(bench.x, H(bench), bench.y), Yaw(-nrm));
+                        }
+                        else AddProp(PH + "painted_wooden_bench.prefab", new Vector3(spot.x, H(spot), spot.y), Yaw(-nrm));
+                        furniture++;
+                    }
                 }
             }
             // every vertex of a power line is a pole; orient poles across their line
@@ -2004,7 +2106,7 @@ namespace DNWM.EditorTools
             foreach (var kv in parkingBuilders) kv.Value.Build(kv.Key.name, kv.Key, false);
             stalls.Clear();
             parkingBuilders.Clear();
-            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs, {lots} parked cars in lots, {aisleCars} along parking aisles");
+            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs, {lots} parked cars in lots, {aisleCars} along parking aisles, {signals} signal masts, {furniture} benches and bus stops");
         }
 
         // ------------------------------------------------------------------ merge
@@ -2049,6 +2151,12 @@ namespace DNWM.EditorTools
             GameObjectUtility.SetStaticEditorFlags(layer.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);
         }
 
+        static Vector3 SignalShot()
+        {
+            var target = new Vector2(1100, 3300);
+            var best = signalNodes.Count == 0 ? target : signalNodes.OrderBy(n => (n - target).sqrMagnitude).First();
+            return At(best.x, best.y) + Vector3.up * 3f;
+        }
         static Vector3 At(float x, float z) => new Vector3(x, Mathf.Max(0f, TerrainBuilder.Elevation(x, z)), z);
 
         // a parked RMCar26 near p (for close-up review shots)
@@ -2132,6 +2240,7 @@ namespace DNWM.EditorTools
                     ("c04_district", At(650, 100), 30f, 50f, 1200f, 35f),
                     ("c09_downtown", At(1100, 3300), 60f, 42f, 350f, 35f),
                     ("c18_downtown_close", At(1100, 3300), 60f, 30f, 140f, 40f),
+                    ("c19_signal", SignalShot(), 40f, 18f, 34f, 45f),
                     ("c10_city_wide", At(800, 1800), 30f, 50f, 2400f, 35f),
                     ("c08_i5_bridges", At(900, 600), 300f, 35f, 300f, 35f),
                     ("c05_houses", At(350, 300), 45f, 45f, 90f, 30f),
