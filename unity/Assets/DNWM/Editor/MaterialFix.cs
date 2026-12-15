@@ -17,6 +17,7 @@ namespace DNWM.EditorTools
             "Legacy Shaders/Specular", "Legacy Shaders/Bumped Specular", "Legacy Shaders/Transparent/Cutout/Diffuse",
             "Legacy Shaders/Transparent/Cutout/Bumped Diffuse", "Legacy Shaders/Transparent/Diffuse", "Legacy Shaders/VertexLit",
             "Nature/Tree Soft Occlusion Bark", "Nature/Tree Soft Occlusion Leaves",
+            "LowPolyShaders/LowPolyPBRShader", "LowPolyShaders/LowPolyUnlitShader", "Custom/FoliageShader",
         };
 
         [MenuItem("DNWM/Convert Imported Materials To URP")]

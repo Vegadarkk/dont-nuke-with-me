@@ -1,0 +1,92 @@
+ROOT Terrain pos (30.00, 0.00, -32.00) center (0.00, -0.10, -36.00) size (98.00, 0.20, 68.00) children 11
+   Terrain_Concrete pos (3.00, 0.00, -42.00) rot (0.00, 0.00, 0.00) size (40.00, 0.20, 40.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Concrete.fbx
+   Terrain_Concrete (1) pos (30.00, 0.00, -50.00) rot (0.00, 0.00, 0.00) size (14.00, 0.20, 16.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Concrete.fbx
+   Terrain_Dirt pos (-27.00, 0.00, -42.00) rot (0.00, 0.00, 0.00) size (20.00, 0.20, 32.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Dirt.fbx
+   Terrain_Grass pos (30.00, 0.00, -60.00) rot (0.00, 0.00, 0.00) size (14.00, 0.20, 4.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+   Terrain_Grass (4) pos (0.00, 0.00, -66.00) rot (0.00, 0.00, 0.00) size (74.00, 0.20, 8.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+   Terrain_Grass (6) pos (0.00, 0.00, -12.00) rot (0.00, 0.00, 0.00) size (74.00, 0.20, 20.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+   Terrain_Grass (5) pos (43.00, 0.00, -36.00) rot (0.00, 0.00, 0.00) size (12.00, 0.20, 68.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+   Terrain_Grass (2) pos (-27.00, 0.00, -60.00) rot (0.00, 0.00, 0.00) size (20.00, 0.20, 4.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+   Terrain_Grass (3) pos (-27.00, 0.00, -24.00) rot (0.00, 0.00, 0.00) size (20.00, 0.20, 4.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+   Terrain_Grass (7) pos (-43.00, 0.00, -36.00) rot (0.00, 0.00, 0.00) size (12.00, 0.20, 68.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+   Terrain_Grass (1) pos (30.00, 0.00, -32.00) rot (0.00, 0.00, 0.00) size (14.00, 0.20, 20.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Terrain_Grass.fbx
+ROOT Roads pos (-15.00, 0.00, -21.00) center (0.00, 0.05, -36.00) size (84.00, 0.10, 54.00) children 27
+   Road_Straight_Dotted (7) pos (-39.00, 0.00, -36.00) rot (0.00, 0.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Dotted (8) pos (-39.00, 0.00, -42.00) rot (0.00, 0.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Dotted (10) pos (-39.00, 0.00, -48.00) rot (0.00, 0.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Dotted (14) pos (-15.00, 0.00, -36.00) rot (0.00, 0.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Dotted (9) pos (21.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Dotted (11) pos (15.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Dotted (12) pos (9.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Dotted (13) pos (3.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Dotted.fbx
+   Road_Straight_Line pos (3.00, 0.00, -24.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Line.fbx
+   Road_Straight_Line (4) pos (-27.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Line.fbx
+   Road_Straight_Line (5) pos (-3.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Line.fbx
+   Road_Straight_Line (3) pos (-15.00, 0.00, -48.00) rot (0.00, 0.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Line.fbx
+   Road_Straight_Line (1) pos (9.00, 0.00, -24.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Line.fbx
+   Road_Straight_Stop pos (-3.00, 0.00, -24.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Stop.fbx
+   Road_Straight_Stop (1) pos (-27.00, 0.00, -24.00) rot (0.00, 270.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Stop.fbx
+   Road_Straight_Clear (8) pos (27.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Clear.fbx
+   Road_Corner_Clear pos (21.00, 0.00, -42.00) rot (0.00, 90.00, 0.00) size (12.00, 0.10, 12.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Corner_Clear.fbx
+   Road_Corner_Clear (1) pos (39.00, 0.00, -42.00) rot (0.00, 270.00, 0.00) size (12.00, 0.10, 12.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Corner_Clear.fbx
+   Road_Corner_Clear (2) pos (39.00, 0.00, -60.00) rot (0.00, 0.00, 0.00) size (12.00, 0.10, 12.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Corner_Clear.fbx
+   Road_Corner_Dotted pos (-39.00, 0.00, -60.00) rot (0.00, 90.00, 0.00) size (12.00, 0.10, 12.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Corner_Dotted.fbx
+   Road_Corner_Line pos (-39.00, 0.00, -24.00) rot (0.00, 180.00, 0.00) size (12.00, 0.10, 12.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Corner_Line.fbx
+   Road_Junction_T pos (21.00, 0.00, -24.00) rot (0.00, 270.00, 0.00) size (12.00, 0.10, 18.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Junction_T.fbx
+   Road_Junction_T (1) pos (-15.00, 0.00, -60.00) rot (0.00, 0.00, 0.00) size (18.00, 0.10, 12.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Junction_T.fbx
+   Road_Junction pos (-15.00, 0.00, -24.00) rot (0.00, 0.00, 0.00) size (18.00, 0.10, 18.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Junction.fbx
+   Road_Straight_End pos (-15.00, 0.00, -12.00) rot (0.00, 180.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_End.fbx
+   Road_Straight_End (1) pos (21.00, 0.00, -12.00) rot (0.00, 180.00, 0.00) size (6.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_End.fbx
+   Road_Straight_Connection pos (-15.00, 0.00, -42.00) rot (0.00, 0.00, 0.00) size (7.00, 0.10, 6.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Road_Straight_Connection.fbx
+ROOT Warehouse1 pos (-3.50, 0.00, -45.75) center (-3.65, 3.75, -45.75) size (10.30, 7.50, 15.00) children 5
+   Warehouse1 pos (-3.50, 0.00, -45.75) rot (0.00, 0.00, 0.00) size (10.00, 6.25, 15.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Warehouse1.fbx
+   Warehouse1_Door pos (-8.40, 0.00, -52.25) rot (0.00, 0.00, 0.00) size (0.26, 2.00, 1.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Warehouse1.fbx
+   Warehouse1_GarageDoor pos (-6.40, 1.90, -42.00) rot (0.00, 0.00, 0.00) size (0.20, 4.00, 5.50) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Warehouse1.fbx
+   Warehouse1_HVAC pos (-3.50, 0.00, -45.75) rot (0.00, 0.00, 0.00) size (5.70, 1.50, 11.60) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Warehouse1.fbx
+   Warehouse1_Lighting pos (-3.50, 0.00, -45.75) rot (0.00, 0.00, 0.00) size (0.30, 2.30, 12.10) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Warehouse1.fbx
+ROOT Forklift pos (-11.50, 0.00, -40.50) center (-10.46, 0.83, -40.50) size (2.98, 1.76, 1.00) children 10
+   Forklift_Body pos (-10.10, 0.11, -40.50) rot (0.00, 270.00, 0.00) size (1.74, 1.60, 0.97) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_LiftArm pos (-10.86, 0.20, -40.50) rot (0.00, 270.00, 0.00) size (0.94, 0.74, 0.94) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_LiftFrame pos (-10.10, 0.11, -40.50) rot (0.00, 270.00, 0.00) size (0.11, 1.51, 0.63) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_Seat pos (-9.76, 0.77, -40.50) rot (0.00, 270.00, 0.00) size (0.49, 0.53, 0.27) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_SteeringWheel pos (-10.30, 1.02, -40.50) rot (310.43, 270.00, 0.00) size (0.31, 0.31, 0.24) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_Wheel_FL pos (-10.52, 0.20, -40.85) rot (15.00, 270.00, 90.00) size (0.49, 0.49, 0.14) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_Wheel_FR pos (-10.52, 0.20, -40.15) rot (15.00, 270.00, 90.00) size (0.49, 0.49, 0.14) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_Wheel_RL pos (-9.22, 0.20, -40.85) rot (15.00, 270.00, 90.00) size (0.49, 0.49, 0.14) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Forklift_Wheel_RR pos (-9.22, 0.20, -40.15) rot (15.00, 270.00, 90.00) size (0.49, 0.49, 0.14) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Forklift.fbx
+   Pallet pos (-11.45, 0.10, -40.50) rot (0.00, 270.00, 0.00) size (1.00, 0.12, 1.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Pallet.fbx
+ROOT Silos pos (5.00, 0.00, -31.00) center (2.50, 5.50, -30.97) size (21.65, 11.00, 4.53) children 4
+   Silo1 pos (-6.00, 0.00, -31.00) rot (0.00, 270.00, 0.00) size (4.65, 11.00, 4.53) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Silo1.fbx
+   Silo1 (1) pos (-0.50, 0.00, -31.00) rot (0.00, 270.00, 0.00) size (4.65, 11.00, 4.53) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Silo1.fbx
+   Silo1 (2) pos (5.00, 0.00, -31.00) rot (0.00, 270.00, 0.00) size (4.65, 11.00, 4.53) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Silo1.fbx
+   Silo1 (3) pos (11.00, 0.00, -31.00) rot (0.00, 270.00, 0.00) size (4.65, 11.00, 4.53) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Silo1.fbx
+ROOT Tanks pos (-3.00, 3.60, -37.25) center (2.41, 1.87, -44.10) size (18.13, 5.55, 14.30) children 4
+   Tank_Horizontal1 pos (4.00, 0.00, -42.95) rot (0.00, 0.00, 0.00) size (3.00, 3.10, 7.20) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Tank_Horizontal1.fbx
+   Tank_Horizontal1 (1) pos (8.00, 0.00, -42.95) rot (0.00, 0.00, 0.00) size (3.00, 3.10, 7.20) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Tank_Horizontal1.fbx
+   Tank_Horizontal1 (2) pos (5.80, 0.00, -49.75) rot (0.00, 90.00, 0.00) size (7.20, 3.10, 3.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Tank_Horizontal1.fbx
+   Piping pos (-3.00, 3.60, -37.25) rot (0.00, 0.00, 0.00) size (18.13, 5.55, 13.10) prefab -
+ROOT Furnaces pos (-21.50, 0.00, -30.00) center (23.00, 4.00, -51.00) size (9.65, 8.00, 10.00) children 4
+   HeavyFurnace pos (20.50, 0.00, -54.00) rot (0.00, 270.00, 0.00) size (4.33, 8.00, 4.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/HeavyFurnace.fbx
+   HeavyFurnace (2) pos (25.50, 0.00, -54.00) rot (0.00, 270.00, 0.00) size (4.33, 8.00, 4.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/HeavyFurnace.fbx
+   HeavyFurnace (1) pos (20.50, 0.00, -48.00) rot (0.00, 90.00, 0.00) size (4.33, 8.00, 4.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/HeavyFurnace.fbx
+   HeavyFurnace (3) pos (25.50, 0.00, -48.00) rot (0.00, 90.00, 0.00) size (4.33, 8.00, 4.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/HeavyFurnace.fbx
+ROOT Catwalks pos (2.50, 3.00, -52.00) center (8.50, 2.57, -46.00) size (14.00, 5.14, 18.00) children 18
+   Catwalk_2x2_Stairs_2m pos (10.50, 0.00, -38.00) rot (0.00, 90.00, 0.00) size (2.00, 2.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Stairs_2m.fbx
+   Catwalk_2x2_Stairs_2m (1) pos (10.50, 2.00, -40.00) rot (0.00, 90.00, 0.00) size (2.00, 2.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Stairs_2m.fbx
+   Catwalk_2x2_Stairs_2m (2) pos (12.50, 1.00, -52.00) rot (0.00, 180.00, 0.00) size (2.00, 2.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Stairs_2m.fbx
+   Catwalk_2x2 pos (10.50, 4.00, -42.00) rot (0.00, 90.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2.fbx
+   Catwalk_2x2 (1) pos (10.50, 4.00, -44.00) rot (0.00, 90.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2.fbx
+   Catwalk_2x2 (2) pos (10.50, 4.00, -46.00) rot (0.00, 90.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2.fbx
+   Catwalk_2x2 (3) pos (10.50, 4.00, -48.00) rot (0.00, 90.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2.fbx
+   Catwalk_2x2 (4) pos (8.50, 3.00, -52.00) rot (0.00, 0.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2.fbx
+   Catwalk_2x2 (5) pos (6.50, 3.00, -52.00) rot (0.00, 0.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2.fbx
+   Catwalk_2x2 (6) pos (4.50, 3.00, -52.00) rot (0.00, 0.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2.fbx
+   Catwalk_2x2_Stairs_1m pos (10.50, 3.00, -50.00) rot (0.00, 270.00, 0.00) size (2.00, 1.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Stairs_1m.fbx
+   Catwalk_2x2_Stairs_1m (1) pos (14.50, 0.00, -54.00) rot (0.00, 270.00, 0.00) size (2.00, 1.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Stairs_1m.fbx
+   Catwalk_2x2_Stairs_1m (2) pos (14.50, 0.00, -50.00) rot (0.00, 90.00, 0.00) size (2.00, 1.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Stairs_1m.fbx
+   Catwalk_2x2_Junction_T pos (10.50, 3.00, -52.00) rot (0.00, 0.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Junction_T.fbx
+   Catwalk_2x2_Junction_T (1) pos (14.50, 1.00, -52.00) rot (0.00, 270.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_Junction_T.fbx
+   Catwalk_2x2_End pos (2.50, 3.00, -52.00) rot (0.00, 0.00, 0.00) size (2.00, 0.20, 2.00) prefab Assets/Tyuris/Low_Poly_Industrial_Pack_Lite/Meshes/Catwalk_2x2_End.fbx
+   CatRail pos (10.50, 3.00, -50.00) rot (0.00, 0.00, 0.00) size (13.93, 4.80, 17.88) prefab -
+   CatSupport pos (14.50, 0.00, -52.00) rot (0.00, 0.00, 0.00) size (14.00, 4.00, 12.00) prefab -
+ALL center (0.00, 5.05, -36.00) size (98.00, 11.90, 68.00)
