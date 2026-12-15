@@ -598,7 +598,7 @@ namespace DNWM.EditorTools
             float n = Mathf.PerlinNoise(wx * 0.02f + 3.3f, wz * 0.02f + 9.1f);
             switch (c)
             {
-                case Asphalt: return LAsphalt;
+                case Asphalt: return LLawn;      // lots are meshes (PavedLots) and roads ribbons: the coarse grid only leaves a ragged fringe
                 case Gravel: return n > 0.75f ? LRock : LGravel;
                 case Building: return LLawn;   // hidden under the building, keeps yards clean
                 case Soil: return LSoil;

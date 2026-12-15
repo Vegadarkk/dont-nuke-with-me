@@ -197,7 +197,7 @@ namespace DNWM.EditorTools
             propMeshes.Clear();
             noGrass.Clear();
             houses.Clear();
-            walkEdge.Clear(); signalNodes.Clear();
+            walkEdge.Clear(); signalNodes.Clear(); LoadLots();
             try
             {
                 BuildWays(ChunkOf);
@@ -356,6 +356,10 @@ namespace DNWM.EditorTools
                     }
                     else
                     {
+                        // a parking aisle inside a paved lot is part of the lot's own surface: a second, darker ribbon
+                        // on top of it only shows up as a ragged black band where the terrain pokes through
+                        bool inLot = w.Kind == "service" && new[] { a, mid, b }.All(InLot);
+                        if (inLot) continue;
                         Ribbon(mb, w.Rank <= 1 ? alley : asphalt, a, b, na, nb, -hw, hw, ya, yb);
                         if (!w.Bridge) noGrass.Add((a, b, hw + (walks ? 0.45f : 0.3f)));
                         if (w.Rank >= 5 && !w.Kind.EndsWith("_link"))
@@ -619,6 +623,37 @@ namespace DNWM.EditorTools
             }
             if (ti < 0) return;
             instances.Add((ti, 0, 0, pos, yaw, scale, scale));
+        }
+
+        // an instanced prop built from code (one template per key), stretched along its local x by sx
+        static void AddMeshProp(string key, System.Action<MB> build, Vector3 pos, float yaw, float sx = 1f)
+        {
+            if (!propIndex.TryGetValue(key, out int ti))
+            {
+                var mb = new MB();
+                build(mb);
+                var tmp = new GameObject("prop").transform;
+                mb.Build(key, tmp, false);
+                templates.Add(TemplateFrom(tmp, key));
+                ti = templates.Count - 1;
+                propIndex[key] = ti;
+            }
+            instances.Add((ti, 0, 0, pos, yaw, sx, 1f));
+        }
+
+        // a 2.4 m section of 1 m picket fence along local x, post at its start
+        static void PicketPanel(MB mb, Material paint)
+        {
+            for (float x = -1.12f; x <= 1.13f; x += 0.15f)
+            {
+                mb.Box(paint, new Vector3(x, 0.5f, 0), new Vector3(0.085f, 1.0f, 0.022f), 0, MB.F.NoBottom);
+                // pointed top
+                mb.Tri(paint, new Vector3(x - 0.0425f, 1.0f, -0.011f), new Vector3(x, 1.07f, -0.011f), new Vector3(x + 0.0425f, 1.0f, -0.011f));
+                mb.Tri(paint, new Vector3(x + 0.0425f, 1.0f, 0.011f), new Vector3(x, 1.07f, 0.011f), new Vector3(x - 0.0425f, 1.0f, 0.011f));
+            }
+            foreach (float y in new[] { 0.25f, 0.78f })
+                mb.Box(paint, new Vector3(0, y, 0.035f), new Vector3(2.4f, 0.07f, 0.045f), 0, MB.F.All);
+            mb.Box(paint, new Vector3(-1.2f, 0.55f, 0.03f), new Vector3(0.09f, 1.15f, 0.09f), 0, MB.F.NoBottom);
         }
 
         // one combined mesh per prefab: paint variants only swap the paint material
@@ -1120,7 +1155,8 @@ namespace DNWM.EditorTools
                     : Mats.PBR("painted_plaster_wall", 3f, col, 0.3f, 1f, "_" + ColorUtility.ToHtmlStringRGB(col));
                 spec.DoorX = Mathf.Clamp((float)(rnd.NextDouble() - 0.5) * W * 0.5f, -W / 2 + 1.6f, W / 2 - 1.6f);
                 if (W < 4.5f) spec.DoorX = 0;
-                houses.Add((c, nrm, W, D, ground, spec.DoorX));
+                var (doorX, stepsOut) = InstancedDoor(spec);
+                houses.Add((c, nrm, W, D, ground, doorX, stepsOut));
                 return AddInstanced(spec, false);
             }
             else if (Extrude(b, area, fill, rnd, chunkOf))
@@ -1183,6 +1219,62 @@ namespace DNWM.EditorTools
         // facade set, floors shown by one texture repeat (texture repeats are square)
         static readonly (string set, int floors)[] BrickFacades = { ("acg_facade018a", 6), ("acg_facade020a", 6) };
         static readonly (string set, int floors)[] ModernFacades = { ("acg_facade019a", 6), ("acg_facade024a", 12), ("acg_facade006", 8), ("acg_facade022a", 16) };
+
+        static readonly Color[] AwningColors =
+        {
+            new Color(0.5f, 0.08f, 0.08f), new Color(0.08f, 0.2f, 0.12f), new Color(0.07f, 0.1f, 0.25f), new Color(0.12f, 0.12f, 0.12f),
+            new Color(0.55f, 0.35f, 0.08f), new Color(0.3f, 0.06f, 0.2f)
+        };
+
+        // shop bays along a street-facing wall: a sign band over each bay, fabric awnings on some, bollard lights
+        static void StreetFrontage(MB mb, Vector2 a, Vector2 c, Vector2 outN, float g, Random rnd)
+        {
+            float len = (c - a).magnitude;
+            var dir = (c - a) / len;
+            var mid = (a + c) / 2;
+            if (NearestStreet(mid + outN * 4f, out var at, out _, out float shw) > shw + 12f || Vector2.Dot(at - mid, outN) < 2f) return;
+            float yawE = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
+            var signBack = Mats.Plain("Sign_Band", new Color(0.08f, 0.08f, 0.09f), 0.5f, 0.3f);
+            int bays = Mathf.Max(1, Mathf.RoundToInt(len / 7.5f));
+            float bw = len / bays;
+            for (int i = 0; i < bays; i++)
+            {
+                if (rnd.NextDouble() < 0.15) continue; // blank bay
+                float u0 = i * bw + 0.5f, u1 = (i + 1) * bw - 0.5f;
+                var bc = a + dir * ((u0 + u1) / 2);
+                // sign band with a lit panel
+                var sp = bc + outN * 0.12f;
+                float sw = (u1 - u0) * (0.55f + (float)rnd.NextDouble() * 0.35f);
+                mb.Box(signBack, new Vector3(sp.x, g + 3.75f, sp.y), new Vector3(0.18f, 0.7f, sw), yawE, MB.F.All);
+                var glow = SignGlows[rnd.Next(SignGlows.Length)];
+                var lit = Mats.Emissive("Sign_Lit_" + ColorUtility.ToHtmlStringRGB(glow), glow * 0.6f, glow, 1.6f);
+                var lp = bc + outN * 0.22f;
+                mb.Box(lit, new Vector3(lp.x, g + 3.75f, lp.y), new Vector3(0.03f, 0.34f, sw * (0.5f + (float)rnd.NextDouble() * 0.35f)), yawE, MB.F.All);
+                if (rnd.NextDouble() < 0.5)
+                {
+                    var col = AwningColors[rnd.Next(AwningColors.Length)];
+                    var cloth = Mats.Plain("Awning_" + ColorUtility.ToHtmlStringRGB(col), col, 0.15f);
+                    float y0 = g + 3.25f, depth = 1.5f, drop = 0.6f;
+                    Vector3 W(Vector2 q, float y) => new Vector3(q.x, y, q.y);
+                    Vector2 A0 = a + dir * u0 + outN * 0.05f, A1 = a + dir * u1 + outN * 0.05f;
+                    Vector2 B0 = A0 + outN * depth, B1 = A1 + outN * depth;
+                    var up = new Vector3(outN.x * 0.4f, 1f, outN.y * 0.4f);
+                    mb.QuadFacing(cloth, W(A0, y0), W(B0, y0 - drop), W(B1, y0 - drop), W(A1, y0), up);
+                    mb.QuadFacing(cloth, W(A0, y0), W(B0, y0 - drop), W(B1, y0 - drop), W(A1, y0), -up);
+                    var o3 = new Vector3(outN.x, 0, outN.y);
+                    mb.QuadFacing(cloth, W(B0, y0 - drop), W(B0, y0 - drop - 0.28f), W(B1, y0 - drop - 0.28f), W(B1, y0 - drop), o3);
+                    mb.QuadFacing(cloth, W(B0, y0 - drop), W(B0, y0 - drop - 0.28f), W(B1, y0 - drop - 0.28f), W(B1, y0 - drop), -o3);
+                    // side cheeks
+                    mb.QuadFacing(cloth, W(A0, y0), W(A0, y0 - drop), W(B0, y0 - drop), W(B0, y0 - drop), -new Vector3(dir.x, 0, dir.y));
+                    mb.QuadFacing(cloth, W(A1, y0), W(A1, y0 - drop), W(B1, y0 - drop), W(B1, y0 - drop), new Vector3(dir.x, 0, dir.y));
+                }
+            }
+        }
+
+        static readonly Color[] SignGlows =
+        {
+            new Color(1f, 0.95f, 0.85f), new Color(1f, 0.3f, 0.2f), new Color(0.3f, 0.7f, 1f), new Color(1f, 0.75f, 0.2f), new Color(0.4f, 1f, 0.5f)
+        };
 
         static readonly Color[] FacadeTints =
         {
@@ -1310,6 +1402,7 @@ namespace DNWM.EditorTools
                     var mid = (a + c) / 2;
                     var cope = mid + outN * 0.04f;
                     mb.Box(crownMat, new Vector3(cope.x, top + 0.05f, cope.y), new Vector3(0.42f, 0.1f, len + 0.08f), yawE, MB.F.All);
+                    if (ground != null && len > 5f) StreetFrontage(mb, a, c, outN, g, rnd);
                     if (height > 14f && tileH > 0f)
                     {
                         var band = mid + outN * 0.18f;
@@ -1538,6 +1631,19 @@ namespace DNWM.EditorTools
             AssetDatabase.Refresh();
         }
 
+        // where the instanced house's door and porch steps really are: the template is built at quantised
+        // width/depth with its own door slot, then the instance is stretched to the footprint
+        static (float doorX, float stepsOut) InstancedDoor(BuildingSpec spec)
+        {
+            float wq = Mathf.Clamp(Mathf.Round(spec.W), 4f, 16f);
+            float dq = Mathf.Clamp(Mathf.Round(spec.D / 1.5f) * 1.5f, 4.5f, 18f);
+            int slot = spec.DoorX < -0.5f ? -1 : spec.DoorX > 0.5f ? 1 : 0;
+            if (wq < 4.5f) slot = 0;
+            float tx = slot * Mathf.Max(0, wq / 4f);
+            if (wq >= 4.5f) tx = Mathf.Clamp(tx, -wq / 2 + 1.6f, wq / 2 - 1.6f);
+            return (tx * spec.W / wq, 2.7f * spec.D / dq); // deck 1.8 m + three 0.3 m steps
+        }
+
         static bool AddInstanced(BuildingSpec spec, bool shed)
         {
             if (spec.W < 2.5f || spec.D < 2.5f) return false;
@@ -1575,6 +1681,11 @@ namespace DNWM.EditorTools
         {
             var tmp = new GameObject("template").transform;
             Kit.Build(t, tmp);
+            return TemplateFrom(tmp, t.Name);
+        }
+
+        static DNWM.InstancedBuildings.Template TemplateFrom(Transform tmp, string name)
+        {
             var byMat = new Dictionary<Material, List<CombineInstance>>();
             foreach (var mf in tmp.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -1597,12 +1708,12 @@ namespace DNWM.EditorTools
                 parts.Add(new CombineInstance { mesh = m, transform = Matrix4x4.identity });
                 order.Add(kv.Key);
             }
-            var mesh = new Mesh { name = t.Name };
+            var mesh = new Mesh { name = name };
             mesh.CombineMeshes(parts.ToArray(), false, false);
             mesh.RecalculateBounds();
             mesh.Optimize();
             MeshLodUtility.GenerateMeshLods(mesh, 4); // meshoptimizer-simplified levels for distant instances
-            AssetDatabase.CreateAsset(mesh, $"{KitDir}/{t.Name}.asset");
+            AssetDatabase.CreateAsset(mesh, $"{KitDir}/{name}.asset");
             foreach (var p in parts) Object.DestroyImmediate(p.mesh);
             Object.DestroyImmediate(tmp.gameObject);
             foreach (var m in order) if (m) m.enableInstancing = true;
@@ -1639,13 +1750,98 @@ namespace DNWM.EditorTools
         // Street furniture comes from OpenStreetMap (tools/osm_barriers.py): hydrants, utility poles with their wires,
         // stop signs.
 
-        static readonly List<(Vector2 c, Vector2 n, float W, float D, float y, float doorX)> houses = new List<(Vector2, Vector2, float, float, float, float)>();
+        static readonly List<(Vector2 c, Vector2 n, float W, float D, float y, float doorX, float stepsOut)> houses = new List<(Vector2, Vector2, float, float, float, float, float)>();
         const string StreetData = "C:/AI/datasets/osm/tacoma_street.txt";
         const string SD = "Assets/SurrounDead - Free Sample/Prefabs/";
         const string PH = "Assets/DNWM/Generated/Props/";
         const string ShrubPrefab = "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab";
 
         static bool OnRoad(Vector2 p, float clear) => NearestRoad(p, out _) < clear;
+
+        // the line between two neighbouring front yards: a white or natural picket fence, or a low hedge,
+        // from the front walls out to the sidewalk
+        static int FrontYardBoundaries()
+        {
+            var grid = new Dictionary<Vector2Int, List<int>>();
+            Vector2Int C(Vector2 p) => new Vector2Int(Mathf.FloorToInt(p.x / 25f), Mathf.FloorToInt(p.y / 25f));
+            for (int i = 0; i < houses.Count; i++)
+            {
+                var k = C(houses[i].c);
+                if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<int>();
+                l.Add(i);
+            }
+            var white = Mats.Paint("Picket_White", new Color(0.88f, 0.88f, 0.85f));
+            var wood = Mats.PBR("white_planks_clean", 1.8f, new Color(0.72f, 0.56f, 0.42f), 0.15f, 1f, "_fence");
+            var done = new HashSet<(int, int)>();
+            int count = 0;
+            for (int i = 0; i < houses.Count; i++)
+            {
+                var hi = houses[i];
+                var n = hi.n; var s = new Vector2(n.y, -n.x);
+                foreach (float sg in new[] { -1f, 1f })
+                {
+                    var dir = s * sg;
+                    int best = -1; float bestAlong = 25f;
+                    var k = C(hi.c);
+                    for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (!grid.TryGetValue(new Vector2Int(k.x + dx, k.y + dz), out var l)) continue;
+                        foreach (int j in l)
+                        {
+                            if (j == i) continue;
+                            var v = houses[j].c - hi.c;
+                            float along = Vector2.Dot(v, dir), across = Vector2.Dot(v, n);
+                            if (along < 3f || along >= bestAlong || Mathf.Abs(across) > 8f || Vector2.Dot(houses[j].n, n) < 0.7f) continue;
+                            best = j; bestAlong = along;
+                        }
+                    }
+                    if (best < 0 || !done.Add((Mathf.Min(i, best), Mathf.Max(i, best)))) continue;
+                    var hj = houses[best];
+                    float hwi = hi.W / 2, hwj = hj.W / 2;
+                    float gap = bestAlong - hwi - hwj;
+                    if (gap < 1.2f) continue;
+                    float off = hwi + gap / 2;
+                    float frontD = Mathf.Max(hi.D, hj.D) / 2;
+                    var root = hi.c + dir * off + n * frontD;
+                    float end = -1f;
+                    for (float t = 0.5f; t < 20f; t += 0.5f)
+                    {
+                        var q = root + n * t;
+                        int cov = TerrainBuilder.Cover(q.x, q.y);
+                        if (cov == 8 || cov == 255) break;
+                        if (NearWalkEdge(q, 0.8f)) { end = t - 0.6f; break; }
+                        if (NearestStreet(q, out _, out _, out float shw) <= shw + 1.2f) { end = t - 0.6f; break; }
+                    }
+                    if (end < 1.5f) continue;
+                    float h = Hash01(root * 2.3f);
+                    if (h < 0.3f)
+                    {
+                        for (float t = 0.3f; t < end; t += 0.5f)
+                        {
+                            var q = root + n * t;
+                            AddProp(ShrubPrefab, new Vector3(q.x, H(q) - 0.05f, q.y), Hash01(q * 1.9f) * 360f, null, 0.36f + Hash01(q * 4.1f) * 0.08f);
+                        }
+                    }
+                    else
+                    {
+                        var mat = h < 0.75f ? white : wood;
+                        string key = h < 0.75f ? "picket_white" : "picket_wood";
+                        int panels = Mathf.Max(1, Mathf.CeilToInt(end / 2.4f));
+                        float pl = end / panels;
+                        float yaw = Yaw(n) - 90f; // local +x runs along +n
+                        for (int p = 0; p < panels; p++)
+                        {
+                            var q = root + n * (pl * (p + 0.5f));
+                            float y = Mathf.Min(H(root + n * (pl * p)), H(root + n * (pl * (p + 1))));
+                            AddMeshProp(key, mb => PicketPanel(mb, mat), new Vector3(q.x, y, q.y), yaw, pl / 2.4f);
+                        }
+                    }
+                    count++;
+                }
+            }
+            return count;
+        }
 
         static void DressYards(System.Func<Vector2, string, Transform> chunkOf)
         {
@@ -1722,7 +1918,8 @@ namespace DNWM.EditorTools
                 // front walk: a concrete path from the porch steps straight out to the sidewalk
                 {
                     // the house's local x axis is -s (yaw faces -n), so the door sits at -s * doorX
-                    var start = hs.c - s * hs.doorX + n * (hd + 2.6f);
+                    // start under the lowest step so the path visibly runs out of the stairs
+                    var start = hs.c - s * hs.doorX + n * (hd + hs.stepsOut - 0.25f);
                     float end = -1f;
                     for (float t = 0.5f; t < 25f; t += 0.4f)
                     {
@@ -1731,6 +1928,15 @@ namespace DNWM.EditorTools
                         if (cov == 8 || cov == 255) break;
                         if (NearWalkEdge(q, 0.5f)) { end = t + 0.15f; break; }
                     }
+                    // streets without a sidewalk: run the path to the edge of the pavement instead
+                    if (end < 0)
+                        for (float t = 0.5f; t < 25f; t += 0.5f)
+                        {
+                            var q = start + n * t;
+                            int cov = TerrainBuilder.Cover(q.x, q.y);
+                            if (cov == 8 || cov == 255) break;
+                            if (NearestStreet(q, out _, out _, out float shw) <= shw + 0.2f) { end = t; break; }
+                        }
                     if (end > 0)
                     {
                         var mb = Get(start + n * end / 2);
@@ -1796,8 +2002,9 @@ namespace DNWM.EditorTools
                     }
                 }
             }
+            int bounds = FrontYardBoundaries();
             foreach (var kv in builders) kv.Value.Build(kv.Key.name, kv.Key, false);
-            Debug.Log($"[DNWM] yards: {frontWalks} front walks, {fences} fence panels, {shrubs} shrubs, {bins} bins around {houses.Count} houses");
+            Debug.Log($"[DNWM] yards: {bounds} front-yard boundaries, {frontWalks} front walks, {fences} fence panels, {shrubs} shrubs, {bins} bins around {houses.Count} houses");
         }
 
         // US mast-arm traffic signals: for every street leaving the signalised junction, a galvanised pole on the
@@ -1895,7 +2102,7 @@ namespace DNWM.EditorTools
                             Vector2 p0 = W(lu - 0.05f, r0 + (nose < 0 ? 0f : 0.6f)), p1 = W(lu + 0.05f, r0 + stallL - (nose < 0 ? 0.6f : 0f));
                             Vector2 a0 = W(lu - 0.05f, r0 + (nose < 0 ? 0f : 0.6f)), a1 = W(lu - 0.05f, r0 + stallL - (nose < 0 ? 0.6f : 0f));
                             Vector2 b0 = W(lu + 0.05f, r0 + (nose < 0 ? 0f : 0.6f)), b1 = W(lu + 0.05f, r0 + stallL - (nose < 0 ? 0.6f : 0f));
-                            float y0 = Mathf.Max(H(a0), H(b0)) + 0.04f, y1 = Mathf.Max(H(a1), H(b1)) + 0.04f;
+                            float y0 = Mathf.Max(H(a0), H(b0)) + 0.13f, y1 = Mathf.Max(H(a1), H(b1)) + 0.13f;
                             mb.QuadFacing(paint, new Vector3(a0.x, y0, a0.y), new Vector3(a1.x, y1, a1.y), new Vector3(b1.x, y1, b1.y), new Vector3(b0.x, y0, b0.y), Vector3.up);
                         }
                         var c = (A + C) / 2;
@@ -1942,7 +2149,7 @@ namespace DNWM.EditorTools
             var paint = Mats.RoadPaintWhite;
             const float stallW = 2.7f, stallL = 5.2f;
             int cars = 0;
-            bool Paved(Vector2 q) => TerrainBuilder.Cover(q.x, q.y) == 5;
+            bool Paved(Vector2 q) => InLot(q);
             foreach (var w in ways)
             {
                 if (w.Kind != "service" || w.Bridge || w.Tunnel || !Region.Contains(w.Pts[0])) continue;
@@ -1960,7 +2167,7 @@ namespace DNWM.EditorTools
                             var c = p + n * side * (hw + stallL / 2);
                             var tip = p + n * side * (hw + stallL);
                             if (!Paved(c) || !Paved(tip) || !Paved(p + n * side * hw)) continue;
-                            if (NearestRoad(c, out _) < 10f || NearStall(c, 2.2f)) continue;
+                            if (NearestRoad(c, out _) < 10f || NearStall(c, 4.5f) || NearStall(tip, 4.5f)) continue;
                             if (TerrainBuilder.Cover(c.x - d.x * 1.4f, c.y - d.y * 1.4f) == 8 || TerrainBuilder.Cover(c.x + d.x * 1.4f, c.y + d.y * 1.4f) == 8) continue;
                             MarkStall(c);
                             var mb = ParkingMB(chunkOf, c);
@@ -1968,7 +2175,7 @@ namespace DNWM.EditorTools
                             {
                                 Vector2 a0 = c + d * (lu - 0.05f) - n * side * (stallL / 2 - 0.5f), a1 = c + d * (lu - 0.05f) + n * side * stallL / 2;
                                 Vector2 b0 = c + d * (lu + 0.05f) - n * side * (stallL / 2 - 0.5f), b1 = c + d * (lu + 0.05f) + n * side * stallL / 2;
-                                float y0 = Mathf.Max(H(a0), H(b0)) + 0.04f, y1 = Mathf.Max(H(a1), H(b1)) + 0.04f;
+                                float y0 = Mathf.Max(H(a0), H(b0)) + 0.13f, y1 = Mathf.Max(H(a1), H(b1)) + 0.13f;
                                 mb.QuadFacing(paint, new Vector3(a0.x, y0, a0.y), new Vector3(a1.x, y1, a1.y), new Vector3(b1.x, y1, b1.y), new Vector3(b0.x, y0, b0.y), Vector3.up);
                             }
                             if (Hash01(c * 1.31f) < 0.45f)
@@ -1984,6 +2191,80 @@ namespace DNWM.EditorTools
                 }
             }
             return cars;
+        }
+
+        const string PavedData = "C:/AI/datasets/osm/tacoma_paved.txt"; // tools/osm_paved.py
+
+        // surface lots as real meshes with crisp edges and a concrete curb: the 2.5 m land-cover grid alone
+        // gives them stair-stepped, blurred borders
+        static readonly Dictionary<Vector2Int, List<List<Vector2>>> lotGrid = new Dictionary<Vector2Int, List<List<Vector2>>>();
+        static bool InLot(Vector2 q) =>
+            lotGrid.TryGetValue(new Vector2Int(Mathf.FloorToInt(q.x / 50f), Mathf.FloorToInt(q.y / 50f)), out var l) && l.Any(r => Inside(r, q));
+
+        static readonly List<List<Vector2>> lotRings = new List<List<Vector2>>();
+        static void LoadLots()
+        {
+            lotGrid.Clear(); lotRings.Clear();
+            if (!File.Exists(PavedData)) return;
+            foreach (var line in File.ReadAllLines(PavedData))
+            {
+                var ring = CleanRing(ParsePts(line));
+                if (ring.Count < 3 || !ring.Any(q => Region.Contains(q))) continue;
+                lotRings.Add(ring);
+                var bb = BoundsOf(ring);
+                for (int gx = Mathf.FloorToInt(bb.xMin / 50f); gx <= Mathf.FloorToInt(bb.xMax / 50f); gx++)
+                for (int gz = Mathf.FloorToInt(bb.yMin / 50f); gz <= Mathf.FloorToInt(bb.yMax / 50f); gz++)
+                {
+                    var key = new Vector2Int(gx, gz);
+                    if (!lotGrid.TryGetValue(key, out var l)) lotGrid[key] = l = new List<List<Vector2>>();
+                    l.Add(ring);
+                }
+            }
+        }
+
+        static int PavedLots(System.Func<Vector2, string, Transform> chunkOf)
+        {
+            var lot = Mats.Asphalt;
+            var curbM = Mats.Curb;
+            int n = 0;
+            foreach (var ring in lotRings)
+            {
+                var c0 = Centroid(ring);
+                var mb = ParkingMB(chunkOf, c0);
+                Vector3 V3(Vector2 q) => new Vector3(q.x, H(q) + 0.07f, q.y);
+                void Emit(Vector2 a, Vector2 b, Vector2 c, int depth)
+                {
+                    float la = (b - a).sqrMagnitude, lb = (c - b).sqrMagnitude, lc = (a - c).sqrMagnitude;
+                    if (depth < 9 && Mathf.Max(la, Mathf.Max(lb, lc)) > 9f)
+                    {
+                        // split the longest edge
+                        if (la >= lb && la >= lc) { var m = (a + b) / 2; Emit(a, m, c, depth + 1); Emit(m, b, c, depth + 1); }
+                        else if (lb >= lc) { var m = (b + c) / 2; Emit(a, b, m, depth + 1); Emit(a, m, c, depth + 1); }
+                        else { var m = (c + a) / 2; Emit(a, b, m, depth + 1); Emit(m, b, c, depth + 1); }
+                        return;
+                    }
+                    Vector3 A = V3(a), B = V3(b), C = V3(c);
+                    if (Vector3.Cross(B - A, C - A).y < 0) mb.Tri(lot, A, C, B); else mb.Tri(lot, A, B, C);
+                }
+                foreach (var t in Triangulate(ring)) Emit(ring[t.a], ring[t.b], ring[t.c], 0);
+                // curb along the edges that do not meet a street (driveways stay open)
+                for (int i = 0; i < ring.Count; i++)
+                {
+                    Vector2 a = ring[i], b = ring[(i + 1) % ring.Count];
+                    float len = (b - a).magnitude;
+                    if (len < 0.5f) continue;
+                    var d = (b - a) / len;
+                    for (float t = 0; t < len; t += 2f)
+                    {
+                        float t1 = Mathf.Min(len, t + 2f);
+                        var m = a + d * ((t + t1) / 2);
+                        if (NearestRoad(m, out _) < 9f) continue;
+                        mb.Box(curbM, new Vector3(m.x, H(m) + 0.08f, m.y), new Vector3(0.22f, 0.22f, t1 - t + 0.05f), Yaw(d), MB.F.All);
+                    }
+                }
+                n++;
+            }
+            return n;
         }
 
         static readonly Dictionary<Transform, MB> parkingBuilders = new Dictionary<Transform, MB>();
@@ -2102,11 +2383,12 @@ namespace DNWM.EditorTools
                     spans++;
                 }
             foreach (var kv in builders) kv.Value.Build(kv.Key.name, kv.Key, false);
+            int paved = PavedLots(chunkOf);
             int aisleCars = AisleParking(chunkOf);
             foreach (var kv in parkingBuilders) kv.Value.Build(kv.Key.name, kv.Key, false);
             stalls.Clear();
             parkingBuilders.Clear();
-            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs, {lots} parked cars in lots, {aisleCars} along parking aisles, {signals} signal masts, {furniture} benches and bus stops");
+            Debug.Log($"[DNWM] street furniture: {hydrants} hydrants, {poles.Count} utility poles, {spans} wire spans, {stops} stop signs, {lots} parked cars in lots, {aisleCars} along parking aisles, {signals} signal masts, {furniture} benches and bus stops, {paved} paved lot surfaces");
         }
 
         // ------------------------------------------------------------------ merge
@@ -2241,6 +2523,7 @@ namespace DNWM.EditorTools
                     ("c09_downtown", At(1100, 3300), 60f, 42f, 350f, 35f),
                     ("c18_downtown_close", At(1100, 3300), 60f, 30f, 140f, 40f),
                     ("c19_signal", SignalShot(), 40f, 18f, 34f, 45f),
+                    ("c20_shops", SignalShot() + Vector3.down * 1f, 220f, 8f, 22f, 55f),
                     ("c10_city_wide", At(800, 1800), 30f, 50f, 2400f, 35f),
                     ("c08_i5_bridges", At(900, 600), 300f, 35f, 300f, 35f),
                     ("c05_houses", At(350, 300), 45f, 45f, 90f, 30f),
